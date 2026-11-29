@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Player Directory — Transfermarkt DB</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+<div th:replace="~{fragments/nav :: navbar(${activePage})}"></div>
+
+<main class="container">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Player Directory</h1>
+            <p class="page-subtitle">Live scouting overview sourced from <code>vw_player_overview</code>.</p>
+        </div>
+        <a th:href="@{/players/manage}" class="btn btn-primary">+ Register / Edit Players</a>
+    </div>
+
+    <section class="kpi-grid" aria-label="Summary KPIs">
+        <div class="kpi-card">
+            <div class="kpi-label">Total Players</div>
+            <div class="kpi-value" th:text="${#numbers.formatInteger(kpis.totalPlayers(), 1, 'COMMA')}">0</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Total Market Value</div>
+            <div class="kpi-value"
+                 th:text="${'€' + #numbers.formatDecimal(kpis.totalMarketValue(), 1, 'COMMA', 0, 'POINT')}">€0</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Active Clubs</div>
+            <div class="kpi-value" th:text="${#numbers.formatInteger(kpis.activeClubs(), 1, 'COMMA')}">0</div>
+        </div>
+    </section>
+
+    <form class="filter-bar" method="get" th:action="@{/}">
+        <div class="form-field grow">
+            <label class="form-label" for="search">Search Player or Nationality</label>
+            <input id="search"
+                   name="search"
+                   type="text"
+                   class="input"
+                   placeholder="e.g. Bellingham, Brazil, Arda..."
+                   th:value="${search}">
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="position">Primary Position</label>
+            <select id="position" name="position" class="select">
+                <option value="">All Positions</option>
+                <option th:each="pos : ${positions}"
+                        th:value="${pos}"
+                        th:text="${pos}"
+                        th:selected="${pos == selectedPosition}"></option>
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Filter</button>
+        <a th:href="@{/}" class="btn btn-secondary">Reset</a>
+    </form>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2 class="panel-title">Squad &amp; Market Valuations</h2>
+            <span class="panel-meta" th:text="${#lists.size(players) + ' player(s) shown'}">0 player(s) shown</span>
+        </div>
+
+        <div class="table-wrap" th:if="${!#lists.isEmpty(players)}">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Player</th>
+                    <th class="num">Age</th>
+                    <th>Nationality</th>
+                    <th>Position</th>
+                    <th>Foot</th>
+                    <th>Club &amp; League</th>
+                    <th>Contract End</th>
+                    <th class="num">Weekly Salary</th>
+                    <th class="num">Market Value</th>
+                    <th>Status</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="p : ${players}">
+                    <td>
+                        <span class="player-name" th:text="${p.fullName()}">Player Name</span>
+                        <span class="sub-meta" th:text="${'ID #' + p.playerId()}">ID #1</span>
+                    </td>
+                    <td class="num" th:text="${p.age() != null ? p.age() : '—'}">22</td>
+                    <td th:text="${p.nationality() ?: '—'}">Nationality</td>
+                    <td th:text="${p.primaryPosition() ?: '—'}">Position</td>
+                    <td th:text="${p.preferredFoot() ?: '—'}">Right</td>
+                    <td>
+                        <span th:text="${p.clubName() != null ? p.clubName() : 'Free Agent'}">Club</span>
+                        <span class="sub-meta" th:if="${p.leagueName() != null}" th:text="${p.leagueName()}">League</span>
+                    </td>
+                    <td th:text="${p.contractEndDate() != null ? #temporals.format(p.contractEndDate(), 'yyyy-MM-dd') : '—'}">2027-06-30</td>
+                    <td class="num"
+                        th:text="${p.weeklySalary() != null ? '€' + #numbers.formatDecimal(p.weeklySalary(), 1, 'COMMA', 0, 'POINT') : '—'}">€0</td>
+                    <td class="num">
+                        <strong th:text="${p.currentMarketValue() != null ? '€' + #numbers.formatDecimal(p.currentMarketValue(), 1, 'COMMA', 0, 'POINT') : '—'}">€0</strong>
+                    </td>
+                    <td>
+                        <span class="badge"
+                              th:text="${p.availabilityStatus() ?: 'Unknown'}"
+                              th:classappend="${p.availabilityStatus() == 'Fit' ? ' badge-success' :
+                                              (p.availabilityStatus() == 'Injured' || p.availabilityStatus() == 'Suspended' ? ' badge-danger' : ' badge-neutral')}">
+                            Fit
+                        </span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="empty-state" th:if="${#lists.isEmpty(players)}">
+            No players matched the current search and position filter.
+        </div>
+    </section>
+</main>
+</body>
+</html>

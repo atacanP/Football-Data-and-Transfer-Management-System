@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<header class="topbar" th:fragment="navbar(activePage)">
+    <div class="topbar-inner">
+        <a class="brand" th:href="@{/}">
+            <span class="brand-title">Transfermarkt DB</span>
+            <span class="brand-tag">Scouting &amp; Valuation</span>
+        </a>
+        <nav class="nav-links" aria-label="Primary navigation">
+            <a th:href="@{/}"
+               class="nav-link"
+               th:classappend="${activePage == 'directory'} ? ' active'">Player Directory</a>
+            <a th:href="@{/players/manage}"
+               class="nav-link"
+               th:classappend="${activePage == 'manage'} ? ' active'">Manage Players</a>
+            <a th:href="@{/logs}"
+               class="nav-link"
+               th:classappend="${activePage == 'logs'} ? ' active'">SQL Audit Log</a>
+        </nav>
+    </div>
+</header>
+</body>
+</html>
