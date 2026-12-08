@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contracts &amp; Agents — Transfermarkt DB</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css?v=3}">
+</head>
+<body>
+<div th:replace="~{fragments/nav :: navbar(${activePage})}"></div>
+
+<main class="container">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Contract Management</h1>
+            <p class="page-subtitle">Renew or terminate player contracts atomically (enforces <code>trg_check_contract_age</code> ≥ 15 years).</p>
+        </div>
+        <a th:href="@{/agents}" class="btn btn-primary">Manage FIFA Agents →</a>
+    </div>
+
+    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-error" th:text="${errorMessage}"></div>
+
+    <form class="filter-bar" method="get" th:action="@{/contracts}">
+        <div class="form-field">
+            <label class="form-label" for="status">Status</label>
+            <select id="status" name="status" class="select">
+                <option value="">All Statuses</option>
+                <option value="Active" th:selected="${selectedStatus == 'Active'}">Active</option>
+                <option value="Renewed" th:selected="${selectedStatus == 'Renewed'}">Renewed</option>
+                <option value="Expired" th:selected="${selectedStatus == 'Expired'}">Expired</option>
+                <option value="Terminated" th:selected="${selectedStatus == 'Terminated'}">Terminated</option>
+            </select>
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="filterClub">Club</label>
+            <select id="filterClub" name="clubId" class="select">
+                <option value="">All Clubs</option>
+                <option th:each="c : ${clubs}" th:value="${c.clubId()}" th:text="${c.name()}" th:selected="${c.clubId() == selectedClubId}"></option>
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Filter</button>
+        <a th:href="@{/contracts}" class="btn btn-secondary">Reset</a>
+    </form>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2 class="panel-title">Contracts Ledger</h2>
+            <span class="panel-meta" th:text="${#lists.size(contracts) + ' contract(s)'}">0</span>
+        </div>
+        <div class="table-wrap" th:if="${!#lists.isEmpty(contracts)}">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Player</th>
+                    <th>Club</th>
+                    <th>Agent</th>
+                    <th>Start → End</th>
+                    <th class="num">Weekly Salary</th>
+                    <th class="num">Buyout</th>
+                    <th>Status</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="c : ${contracts}">
+                    <td>
+                        <div class="entity-cell">
+                            <span th:replace="~{fragments/visuals :: playerAvatar(${c.playerName()}, ${c.clubName()}, null, 'sm')}"></span>
+                            <a th:href="@{/players/{id}(id=${c.playerId()})}" class="player-name" th:text="${c.playerName()}">Player</a>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="entity-cell" style="gap:6px;">
+                            <span th:replace="~{fragments/visuals :: clubCrest(${c.clubName()}, 'sm')}"></span>
+                            <a th:href="@{/clubs/{id}(id=${c.clubId()})}" th:text="${c.clubName()}">Club</a>
+                        </div>
+                    </td>
+                    <td th:text="${c.agentName()}">Agent</td>
+                    <td class="mono">
+                        <span th:text="${c.startDate() + ' → ' + c.endDate()}">Dates</span>
+                        <span class="badge badge-warning"
+                              th:if="${c.status() == 'Active' and !c.endDate().isAfter(sixMonthsOut)}">Expiring ≤ 6m</span>
+                    </td>
+                    <td class="num" th:text="${'€' + #numbers.formatDecimal(c.weeklySalary(), 1, 'COMMA', 0, 'POINT')}">€0</td>
+                    <td class="num" th:text="${c.buyoutClause() != null ? '€' + #numbers.formatDecimal(c.buyoutClause(), 1, 'COMMA', 0, 'POINT') : '—'}">€0</td>
+                    <td>
+                        <span class="badge" th:text="${c.status()}"
+                              th:classappend="${c.status() == 'Active' ? ' badge-success' :
+                                              (c.status() == 'Renewed' ? ' badge-info' : ' badge-neutral')}">Active</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="empty-state" th:if="${#lists.isEmpty(contracts)}">No contracts found.</div>
+        <div th:replace="~{fragments/pagination :: pager(${contractPage})}"></div>
+    </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Players &amp; Valuations — Admin Panel</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css?v=3}">
+</head>
+<body>
+<div th:replace="~{admin/fragments/admin-nav :: navbar(${activeAdminTab})}"></div>
+
+<main class="container">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Players &amp; Market Valuations</h1>
+            <p class="page-subtitle">Register new players, inline edit value/status/position/club, record valuations, or delete records.</p>
+        </div>
+    </div>
+
+    <div th:replace="~{admin/fragments/admin-nav :: alerts}"></div>
+
+    <div class="grid-2">
+        <section class="panel">
+            <div class="panel-header">
+                <h2 class="panel-title">Register New Player</h2>
+                <span class="panel-meta">INSERT INTO player</span>
+            </div>
+            <div class="panel-body">
+                <form method="post" th:action="@{/admin/players/add}" th:object="${newPlayerForm}">
+                    <div class="form-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+                        <div class="form-field">
+                            <label class="form-label" for="firstName">First Name *</label>
+                            <input id="firstName" type="text" class="input" th:field="*{firstName}" required>
+                        </div>
+                        <div class="form-field">
+                            <label class="form-label" for="lastName">Last Name *</label>
+                            <input id="lastName" type="text" class="input" th:field="*{lastName}" required>
+                        </div>
+                        <div class="form-field">
+                            <label class="form-label" for="dateOfBirth">Date of Birth *</label>
+                            <input id="dateOfBirth" type="date" class="input" th:field="*{dateOfBirth}" required>
+                        </div>
+                        <div class="form-field">
+                            <label class="form-label" for="nationality">Nationality *</label>
+                            <input id="nationality" type="text" class="input" th:field="*{nationality}" required>
+                        </div>
+                        <div class="form-field">
+                            <label class="form-label" for="preferredFoot">Preferred Foot *</label>
+                            <select id="preferredFoot" class="select" th:field="*{preferredFoot}" required>
+                                <option value="Right">Right</option>
+                                <option value="Left">Left</option>
+                                <option value="Both">Both</option>
+                            </select>
+                        </div>
+                        <div class="form-field">
+                            <label class="form-label" for="primaryPosition">Primary Position *</label>
+                            <select id="primaryPosition" class="select" th:field="*{primaryPosition}" required>
+                                <option th:each="pos : ${defaultPositions}" th:value="${pos}" th:text="${pos}">Position</option>
+                            </select>
+                        </div>
+                        <div class="form-field">
+                            <label class="form-label" for="currentMarketValue">Market Value (€) *</label>
+                            <input id="currentMarketValue" type="number" step="500000" min="0" class="input"
+                                   th:field="*{currentMarketValue}" required>
+                        </div>
+                        <div class="form-field">
+                            <label class="form-label" for="availabilityStatus">Availability *</label>
+                            <select id="availabilityStatus" class="select" th:field="*{availabilityStatus}" required>
+                                <option th:each="st : ${availabilityStatuses}" th:value="${st}" th:text="${st}">Fit</option>
+                            </select>
+                        </div>
+                        <div class="form-field" style="grid-column: 1 / -1;">
+                            <label class="form-label" for="clubId">Current Club</label>
+                            <select id="clubId" class="select" th:field="*{clubId}">
+                                <option value="">Free Agent (No Club)</option>
+                                <option th:each="c : ${clubs}" th:value="${c.clubId()}" th:text="${c.name()}">Club</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">Register Player</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <h2 class="panel-title">Record Market Valuation</h2>
+                <span class="panel-meta">INSERT INTO value_history (auto-syncs player value)</span>
+            </div>
+            <div class="panel-body">
+                <form method="post" th:action="@{/admin/players/valuations/add}">
+                    <div class="form-grid" style="grid-template-columns: 1fr;">
+                        <div class="form-field">
+                            <label class="form-label" for="valPlayerId">Player *</label>
+                            <select id="valPlayerId" name="playerId" class="select" required>
+                                <option th:each="p : ${players}" th:value="${p.playerId()}"
+                                        th:text="${p.fullName() + ' (' + p.clubName() + ' — €' + #numbers.formatDecimal(p.currentMarketValue(), 1, 'COMMA', 0, 'POINT') + ')'}">Player</option>
+                            </select>
+                        </div>
+                        <div class="form-field">
+                            <label class="form-label" for="valuationDate">Valuation Date *</label>
+                            <input id="valuationDate" name="valuationDate" type="date" class="input" th:value="${today}" required>
+                        </div>
+                        <div class="form-field">
+                            <label class="form-label" for="marketValue">New Market Value (€) *</label>
+                            <input id="marketValue" name="marketValue" type="number" step="500000" min="0" value="10000000" class="input" required>
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">Record Valuation</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </div>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2 class="panel-title">All Players — Inline Edit &amp; Delete</h2>
+            <span class="panel-meta" th:text="${playerPage.totalItems() + ' player(s)'}">0</span>
+        </div>
+        <form class="filter-bar" method="get" th:action="@{/admin/players}" style="margin: 12px 16px; grid-template-columns: 1fr auto auto;">
+            <div class="form-field">
+                <label class="form-label" for="adminPlayerSearch">Quick Search Player / Nationality</label>
+                <input id="adminPlayerSearch" name="search" type="text" class="input"
+                       th:value="${search}" placeholder="Search by player name or nationality...">
+            </div>
+            <button type="submit" class="btn btn-primary">Search</button>
+            <a th:href="@{/admin/players}" class="btn btn-secondary">Reset</a>
+        </form>
+        <div class="table-wrap" th:if="${!#lists.isEmpty(players)}">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Player</th>
+                    <th>Inline Edit (Value €, Status, Position, Club)</th>
+                    <th>Delete</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="p : ${players}">
+                    <td class="mono" th:text="${p.playerId()}">1</td>
+                    <td>
+                        <div class="entity-cell">
+                            <span th:replace="~{fragments/visuals :: playerAvatar(${p.fullName()}, ${p.clubName()}, ${p.availabilityStatus()}, 'sm')}"></span>
+                            <div class="entity-meta">
+                                <a th:href="@{/players/{id}(id=${p.playerId()})}" class="player-name" th:text="${p.fullName()}">Name</a>
+                                <span class="sub-meta flag-cell">
+                                    <span th:replace="~{fragments/visuals :: countryFlag(${p.nationality()})}"></span>
+                                    <span th:text="${p.nationality() + ' · Age ' + p.age()}">Nat</span>
+                                </span>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <form class="inline-update-form" method="post" th:action="@{/admin/players/update}">
+                            <input type="hidden" name="playerId" th:value="${p.playerId()}">
+                            <input type="number" name="currentMarketValue" step="500000" min="0"
+                                   class="input input-sm" style="width:125px;"
+                                   th:value="${p.currentMarketValue().toPlainString()}" required>
+                            <select name="availabilityStatus" class="select select-sm" style="width:110px;">
+                                <option th:each="st : ${availabilityStatuses}" th:value="${st}" th:text="${st}"
+                                        th:selected="${st == p.availabilityStatus()}">Fit</option>
+                            </select>
+                            <select name="primaryPosition" class="select select-sm" style="width:155px;">
+                                <option th:each="pos : ${defaultPositions}" th:value="${pos}" th:text="${pos}"
+                                        th:selected="${pos == p.primaryPosition()}">Pos</option>
+                            </select>
+                            <select name="clubId" class="select select-sm" style="width:155px;">
+                                <option value="">Free Agent</option>
+                                <option th:each="c : ${clubs}" th:value="${c.clubId()}" th:text="${c.name()}"
+                                        th:selected="${c.clubId() == p.clubId()}">Club</option>
+                            </select>
+                            <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                        </form>
+                    </td>
+                    <td>
+                        <form method="post" th:action="@{/admin/players/delete}"
+                              onsubmit="return confirm('Delete this player? This cannot be undone.');" style="margin:0;">
+                            <input type="hidden" name="playerId" th:value="${p.playerId()}">
+                            <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="empty-state" th:if="${#lists.isEmpty(players)}">No players found.</div>
+        <div th:replace="~{fragments/pagination :: pager(${playerPage})}"></div>
+    </section>
+</main>
+</body>
+</html>

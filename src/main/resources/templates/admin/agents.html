@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agents &amp; Injuries — Admin Panel</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css?v=3}">
+</head>
+<body>
+<div th:replace="~{admin/fragments/admin-nav :: navbar(${activeAdminTab})}"></div>
+
+<main class="container">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Agents &amp; Injury Records Administration</h1>
+            <p class="page-subtitle">Manage licensed FIFA agents and log or remove player injury records (triggers availability sync).</p>
+        </div>
+    </div>
+
+    <div th:replace="~{admin/fragments/admin-nav :: alerts}"></div>
+
+    <div class="grid-2">
+        <section class="panel">
+            <div class="panel-header"><h2 class="panel-title">Register New FIFA Agent</h2></div>
+            <div class="panel-body">
+                <form method="post" th:action="@{/admin/agents/add}" class="form-grid" style="grid-template-columns: 1fr;">
+                    <div class="form-field">
+                        <label class="form-label" for="agentName">Agent Name *</label>
+                        <input id="agentName" name="name" type="text" class="input" required>
+                    </div>
+                    <div class="form-field">
+                        <label class="form-label" for="agencyName">Agency Name</label>
+                        <input id="agencyName" name="agencyName" type="text" class="input">
+                    </div>
+                    <div class="form-field">
+                        <label class="form-label" for="contactEmail">Contact Email *</label>
+                        <input id="contactEmail" name="contactEmail" type="email" class="input" required>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">Add Agent</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <h2 class="panel-title">Log Player Injury</h2>
+                <span class="panel-meta">trg_sync_injury_status</span>
+            </div>
+            <div class="panel-body">
+                <form method="post" th:action="@{/admin/injuries/add}" class="form-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+                    <div class="form-field" style="grid-column: 1 / -1;">
+                        <label class="form-label" for="injPlayerId">Player *</label>
+                        <select id="injPlayerId" name="playerId" class="select" required>
+                            <option th:each="p : ${players}" th:value="${p.playerId()}"
+                                    th:text="${p.fullName() + ' (' + p.clubName() + ' — ' + p.availabilityStatus() + ')'}"></option>
+                        </select>
+                    </div>
+                    <div class="form-field" style="grid-column: 1 / -1;">
+                        <label class="form-label" for="injuryType">Injury Type *</label>
+                        <input id="injuryType" name="injuryType" type="text" class="input" placeholder="e.g. Hamstring Strain" required>
+                    </div>
+                    <div class="form-field">
+                        <label class="form-label" for="startDate">Start Date *</label>
+                        <input id="startDate" name="startDate" type="date" th:value="${today}" class="input" required>
+                    </div>
+                    <div class="form-field">
+                        <label class="form-label" for="expectedReturnDate">Expected Return *</label>
+                        <input id="expectedReturnDate" name="expectedReturnDate" type="date" th:value="${today.plusWeeks(3)}" class="input" required>
+                    </div>
+                    <div class="form-actions" style="grid-column: 1 / -1;">
+                        <button type="submit" class="btn btn-primary">Log Injury</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </div>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2 class="panel-title">Registered Agents — Inline Edit &amp; Delete</h2>
+            <span class="panel-meta" th:text="${#lists.size(agents) + ' agent(s)'}">0</span>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th class="num">Clients</th>
+                    <th class="num">Portfolio Value</th>
+                    <th>Edit Name, Agency &amp; Email</th>
+                    <th>Delete</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="a : ${agents}">
+                    <td class="mono" th:text="${a.agentId()}">1</td>
+                    <td class="num" th:text="${a.playerCount()}">0</td>
+                    <td class="num"><span class="value-pill" th:text="${'€' + #numbers.formatDecimal(a.totalPortfolioValue(), 1, 'COMMA', 0, 'POINT')}">€0</span></td>
+                    <td>
+                        <form class="inline-update-form" method="post" th:action="@{/admin/agents/update}">
+                            <input type="hidden" name="agentId" th:value="${a.agentId()}">
+                            <input type="text" name="name" class="input input-sm" style="width:140px;" th:value="${a.name()}" required>
+                            <input type="text" name="agencyName" class="input input-sm" style="width:150px;" th:value="${a.agencyName()}" placeholder="Agency">
+                            <input type="email" name="contactEmail" class="input input-sm" style="width:190px;" th:value="${a.contactEmail()}" required>
+                            <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                        </form>
+                    </td>
+                    <td>
+                        <form method="post" th:action="@{/admin/agents/delete}"
+                              onsubmit="return confirm('Delete this agent?');" style="margin:0;">
+                            <input type="hidden" name="agentId" th:value="${a.agentId()}">
+                            <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2 class="panel-title">Injury History Records</h2>
+            <span class="panel-meta" th:text="${#lists.size(injuries) + ' record(s)'}">0</span>
+        </div>
+        <div class="table-wrap" th:if="${!#lists.isEmpty(injuries)}">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Player</th>
+                    <th>Club</th>
+                    <th>Injury Type</th>
+                    <th>Start Date</th>
+                    <th>Expected Return</th>
+                    <th>Delete</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="inj : ${injuries}">
+                    <td class="mono" th:text="${inj.injuryId()}">1</td>
+                    <td><a th:href="@{/players/{id}(id=${inj.playerId()})}" class="player-name" th:text="${inj.playerName()}">Player</a></td>
+                    <td th:text="${inj.clubName()}">Club</td>
+                    <td th:text="${inj.injuryType()}">Injury</td>
+                    <td class="mono" th:text="${inj.startDate()}">2026-01-01</td>
+                    <td class="mono" th:text="${inj.expectedReturnDate()}">2026-02-01</td>
+                    <td>
+                        <form method="post" th:action="@{/admin/injuries/delete}"
+                              onsubmit="return confirm('Delete this injury record?');" style="margin:0;">
+                            <input type="hidden" name="injuryId" th:value="${inj.injuryId()}">
+                            <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="empty-state" th:if="${#lists.isEmpty(injuries)}">No injury records found.</div>
+    </section>
+</main>
+</body>
+</html>

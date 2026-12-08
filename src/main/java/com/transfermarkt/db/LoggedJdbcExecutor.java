@@ -84,6 +84,14 @@ public class LoggedJdbcExecutor {
         return jdbcTemplate.query(sql, rowMapper, args);
     }
 
+    /**
+     * Executes a scalar read query without inserting a log entry.
+     * Used exclusively for counting {@code sql_query_log} rows to prevent infinite logging loops.
+     */
+    public <T> T queryForObjectUnlogged(String sql, Class<T> requiredType, Object... args) {
+        return jdbcTemplate.queryForObject(sql, requiredType, args);
+    }
+
     private void recordLog(String sql, String operationType, String status, Object... args) {
         if (isAuditLogQuery(sql)) {
             return;

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SQL Audit Log — Admin Panel</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css?v=3}">
+</head>
+<body>
+<div th:replace="~{admin/fragments/admin-nav :: navbar(${activeAdminTab})}"></div>
+
+<main class="container">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">SQL Query Audit Log</h1>
+            <p class="page-subtitle">Latest 100 business queries recorded automatically by <code>LoggedJdbcExecutor</code> into <code>sql_query_log</code>.</p>
+        </div>
+        <a th:href="@{/admin/logs}" class="btn btn-secondary">Refresh Logs</a>
+    </div>
+
+    <div th:replace="~{admin/fragments/admin-nav :: alerts}"></div>
+
+    <section class="kpi-grid kpi-grid-4" th:if="${!#maps.isEmpty(operationCounts)}">
+        <div class="kpi-card" th:each="entry : ${operationCounts}">
+            <div class="kpi-label" th:text="${entry.key + ' QUERIES'}">SELECT QUERIES</div>
+            <div class="kpi-value" th:text="${#numbers.formatInteger(entry.value, 1, 'COMMA')}">0</div>
+        </div>
+    </section>
+
+    <form class="filter-bar" method="get" th:action="@{/admin/logs}" style="grid-template-columns: 1fr 1fr 2fr auto auto;">
+        <div class="form-field">
+            <label class="form-label" for="operationType">Operation</label>
+            <select id="operationType" name="operationType" class="select">
+                <option value="ALL" th:selected="${selectedOperation == 'ALL'}">ALL</option>
+                <option value="SELECT" th:selected="${selectedOperation == 'SELECT'}">SELECT</option>
+                <option value="INSERT" th:selected="${selectedOperation == 'INSERT'}">INSERT</option>
+                <option value="UPDATE" th:selected="${selectedOperation == 'UPDATE'}">UPDATE</option>
+                <option value="DELETE" th:selected="${selectedOperation == 'DELETE'}">DELETE</option>
+            </select>
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="status">Execution Status</label>
+            <select id="status" name="status" class="select">
+                <option value="ALL" th:selected="${selectedStatus == 'ALL'}">ALL</option>
+                <option value="SUCCESS" th:selected="${selectedStatus == 'SUCCESS'}">SUCCESS</option>
+                <option value="FAILED" th:selected="${selectedStatus == 'FAILED'}">FAILED</option>
+            </select>
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="querySearch">Search SQL Text / Params</label>
+            <input id="querySearch" name="querySearch" type="text" class="input" th:value="${querySearch}" placeholder="e.g. transfer, contract, player...">
+        </div>
+        <button type="submit" class="btn btn-primary">Filter</button>
+        <a th:href="@{/admin/logs}" class="btn btn-secondary">Reset</a>
+    </form>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2 class="panel-title">Recent Executions</h2>
+            <span class="panel-meta" th:text="${#lists.size(logs) + ' log entry(s)'}">0 log entry(s)</span>
+        </div>
+
+        <div class="table-wrap" th:if="${!#lists.isEmpty(logs)}">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Log ID</th>
+                    <th>Operation</th>
+                    <th>Executed Query</th>
+                    <th>Timestamp</th>
+                    <th>Status</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="entry : ${logs}">
+                    <td class="mono" th:text="${entry.logId()}">1</td>
+                    <td>
+                        <span class="badge"
+                              th:text="${entry.operationType()}"
+                              th:classappend="${entry.operationType() == 'SELECT' ? ' badge-info' :
+                                              (entry.operationType() == 'INSERT' ? ' badge-success' :
+                                              (entry.operationType() == 'UPDATE' ? ' badge-warning' :
+                                              (entry.operationType() == 'DELETE' ? ' badge-danger' : ' badge-neutral')))}">SELECT</span>
+                    </td>
+                    <td class="mono query-cell" th:text="${entry.executedQuery()}">SELECT * FROM vw_player_overview</td>
+                    <td class="mono"
+                        th:text="${entry.executionTimestamp() != null ? #temporals.format(entry.executionTimestamp(), 'yyyy-MM-dd HH:mm:ss') : '—'}">2026-12-08 17:00:00</td>
+                    <td>
+                        <span class="badge"
+                              th:text="${entry.executionStatus()}"
+                              th:classappend="${entry.executionStatus() == 'SUCCESS' ? ' badge-success' : ' badge-danger'}">SUCCESS</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="empty-state" th:if="${#lists.isEmpty(logs)}">No SQL audit log entries matched the filter.</div>
+        <div th:replace="~{fragments/pagination :: pager(${logPage})}"></div>
+    </section>
+</main>
+</body>
+</html>

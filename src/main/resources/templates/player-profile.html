@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${player.fullName() + ' — Player Profile'}">Player Profile</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css?v=3}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div th:replace="~{fragments/nav :: navbar(${activePage})}"></div>
+
+<main class="container">
+    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-error" th:text="${errorMessage}"></div>
+
+    <section class="tm-stadium-hero">
+        <div class="tm-stadium-hero-left">
+            <span th:replace="~{fragments/visuals :: playerAvatar(${player.fullName()}, ${player.clubName()}, ${player.availabilityStatus()}, 'lg')}"></span>
+            <div>
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                    <h1 th:text="${player.fullName()}">Player Name</h1>
+                    <span class="pos-pill" th:classappend="${' ' + @ui.positionBadgeClass(player.primaryPosition())}"
+                          th:text="${@ui.positionShort(player.primaryPosition())}">CF</span>
+                    <span class="badge"
+                          th:text="${player.availabilityStatus()}"
+                          th:classappend="${player.availabilityStatus() == 'Fit' ? ' badge-success' : ' badge-danger'}">Fit</span>
+                </div>
+                <div class="tm-hero-meta">
+                    <span class="entity-cell" style="gap:6px;">
+                        <span th:replace="~{fragments/visuals :: clubCrest(${player.clubName()}, 'sm')}"></span>
+                        <a th:if="${player.clubId() != null}" th:href="@{/clubs/{id}(id=${player.clubId()})}"
+                           style="color:#ffffff; font-weight:700;" th:text="${player.clubName()}">Club</a>
+                        <span th:if="${player.clubId() == null}" th:text="${player.clubName()}">Free Agent</span>
+                    </span>
+                    <span>&middot;</span>
+                    <span th:text="${player.leagueName()}">League</span>
+                    <span>&middot;</span>
+                    <span class="flag-cell">
+                        <span th:replace="~{fragments/visuals :: countryFlag(${player.nationality()})}"></span>
+                        <span th:text="${player.nationality()}">Country</span>
+                    </span>
+                    <span>&middot;</span>
+                    <span th:text="${player.primaryPosition() + ' (' + (player.preferredFoot() ?: '—') + ' foot)'}">Pos</span>
+                    <span>&middot;</span>
+                    <span th:text="${'Age ' + player.age()}">24</span>
+                </div>
+                <div class="tm-meta-grid">
+                    <span><strong>Agent:</strong> <span th:text="${player.agentName() ?: '—'}">Agent</span></span>
+                    <span><strong>Contract:</strong> <span th:text="${player.contractEndDate() != null ? #temporals.format(player.contractEndDate(), 'yyyy-MM-dd') : 'No Active Contract'}">2029-06-30</span></span>
+                    <span><strong>Weekly:</strong> <span th:text="${player.weeklySalary() != null ? '€' + #numbers.formatDecimal(player.weeklySalary(), 1, 'COMMA', 0, 'POINT') : '—'}">€0</span></span>
+                    <span><strong>Buyout:</strong> <span th:text="${player.buyoutClause() != null ? @ui.formatMarketValue(player.buyoutClause()) : '—'}">€0</span></span>
+                </div>
+            </div>
+        </div>
+        <div class="tm-market-value-card">
+            <div class="tm-market-value-label">Current Market Value</div>
+            <div class="tm-value-big" th:text="${@ui.formatMarketValue(player.currentMarketValue())}">€0</div>
+            <div style="font-size:12px; color:#cbd5e1; margin-top:4px;">
+                Peak: <strong th:text="${@ui.formatMarketValue(peakValue)}">€0</strong>
+                &middot; Last &Delta;:
+                <strong th:text="${(valueChangePct.signum() >= 0 ? '+' : '') + valueChangePct + '%'}">0%</strong>
+            </div>
+        </div>
+    </section>
+
+    <div class="grid-2">
+        <section class="panel">
+            <div class="panel-header">
+                <h2 class="panel-title">Market Value Progression</h2>
+                <span class="panel-meta" th:text="${#lists.size(valueHistory) + ' snapshot(s)'}">0</span>
+            </div>
+            <div class="panel-body">
+                <canvas id="marketValueChart" height="160"></canvas>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <h2 class="panel-title">Pitch Position Map</h2>
+                <span class="panel-meta" th:text="${player.primaryPosition()}">Position</span>
+            </div>
+            <div class="panel-body" style="display:flex; align-items:center; justify-content:center; flex-direction:column; gap:12px;">
+                <svg viewBox="0 0 420 260" width="100%" style="max-width:420px; background:#1b6e3a; border-radius:6px; border:2px solid #14532d;">
+                    <!-- Pitch markings -->
+                    <rect x="14" y="14" width="392" height="232" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="2"/>
+                    <line x1="210" y1="14" x2="210" y2="246" stroke="rgba(255,255,255,0.55)" stroke-width="2"/>
+                    <circle cx="210" cy="130" r="34" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="2"/>
+                    <circle cx="210" cy="130" r="3" fill="rgba(255,255,255,0.75)"/>
+                    <!-- Penalty boxes (Attacking right ->) -->
+                    <rect x="14" y="62" width="54" height="136" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="2"/>
+                    <rect x="352" y="62" width="54" height="136" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="2"/>
+                    <!-- Position dot computed by JS -->
+                    <circle id="posHalo" cx="210" cy="130" r="22" fill="rgba(250, 204, 21, 0.35)"/>
+                    <circle id="posDot" cx="210" cy="130" r="11" fill="#facc15" stroke="#ffffff" stroke-width="2.5"/>
+                    <text id="posLabel" x="210" y="162" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="700"
+                          th:text="${player.primaryPosition()}">Position</text>
+                </svg>
+                <div style="display:flex; gap:18px; font-size:12.5px; color:var(--text-secondary);">
+                    <span>Appearances: <strong th:text="${player.appearances()}">0</strong></span>
+                    <span>Goals: <strong th:text="${player.totalGoals()}">0</strong></span>
+                    <span>Assists: <strong th:text="${player.totalAssists()}">0</strong></span>
+                    <span>Avg Rating: <strong th:text="${player.avgRating()}">0.00</strong></span>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2 class="panel-title">Season Match Performance Log</h2>
+            <span class="panel-meta" th:text="${#lists.size(matchStats) + ' match(es)'}">0</span>
+        </div>
+        <div class="table-wrap" th:if="${!#lists.isEmpty(matchStats)}">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Opponent</th>
+                    <th>Score</th>
+                    <th class="num">Minutes</th>
+                    <th class="num">Goals</th>
+                    <th class="num">Assists</th>
+                    <th class="num">YC / RC</th>
+                    <th class="num">Rating</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="s : ${matchStats}">
+                    <td class="mono" th:text="${s.matchDate() != null ? #temporals.format(s.matchDate(), 'yyyy-MM-dd') : '—'}">2026-10-01</td>
+                    <td><a th:href="@{/matches/{id}(id=${s.matchId()})}" th:text="${s.opponentName()}">Opponent</a></td>
+                    <td class="mono" th:text="${s.scoreline()}">2 - 1</td>
+                    <td class="num" th:text="${s.minutesPlayed() + ''''}">90'</td>
+                    <td class="num" th:text="${s.goals()}">0</td>
+                    <td class="num" th:text="${s.assists()}">0</td>
+                    <td class="num" th:text="${s.yellowCards() + ' / ' + s.redCards()}">0 / 0</td>
+                    <td class="num"><span class="rating-badge" th:classappend="${' ' + @ui.ratingBadgeClass(s.rating())}" th:text="${s.rating() ?: '—'}">7.5</span></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="empty-state" th:if="${#lists.isEmpty(matchStats)}">No match statistics recorded yet.</div>
+    </section>
+
+    <div class="grid-2">
+        <section class="panel">
+            <div class="panel-header">
+                <h2 class="panel-title">Career Transfer History</h2>
+                <span class="panel-meta" th:text="${#lists.size(transfers) + ' transfer(s)'}">0</span>
+            </div>
+            <div class="table-wrap" th:if="${!#lists.isEmpty(transfers)}">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>From</th>
+                        <th>To</th>
+                        <th>Type</th>
+                        <th class="num">Fee</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="t : ${transfers}">
+                        <td class="mono" th:text="${#temporals.format(t.transferDate(), 'yyyy-MM-dd')}">2025-07-01</td>
+                        <td>
+                            <span class="entity-cell" style="gap:6px;">
+                                <span th:replace="~{fragments/visuals :: clubCrest(${t.fromClubName()}, 'sm')}"></span>
+                                <span th:text="${t.fromClubName()}">From</span>
+                            </span>
+                        </td>
+                        <td>
+                            <span class="entity-cell" style="gap:6px;">
+                                <span th:replace="~{fragments/visuals :: clubCrest(${t.toClubName()}, 'sm')}"></span>
+                                <span th:text="${t.toClubName()}">To</span>
+                            </span>
+                        </td>
+                        <td><span class="badge badge-neutral" th:text="${t.contractType()}">Permanent</span></td>
+                        <td class="num"><span class="value-pill" th:text="${t.transferFee().signum() > 0 ? @ui.formatMarketValue(t.transferFee()) : 'Free'}">€0</span></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="empty-state" th:if="${#lists.isEmpty(transfers)}">No transfers recorded.</div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <h2 class="panel-title">Contract History</h2>
+                <span class="panel-meta" th:text="${#lists.size(contracts) + ' contract(s)'}">0</span>
+            </div>
+            <div class="table-wrap" th:if="${!#lists.isEmpty(contracts)}">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Club</th>
+                        <th>Agent</th>
+                        <th>Period</th>
+                        <th class="num">Weekly</th>
+                        <th>Status</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="c : ${contracts}">
+                        <td th:text="${c.clubName()}">Club</td>
+                        <td th:text="${c.agentName()}">Agent</td>
+                        <td class="mono" th:text="${c.startDate() + ' → ' + c.endDate()}">Dates</td>
+                        <td class="num" th:text="${'€' + #numbers.formatDecimal(c.weeklySalary(), 1, 'COMMA', 0, 'POINT')}">€0</td>
+                        <td>
+                            <span class="badge"
+                                  th:text="${c.status()}"
+                                  th:classappend="${c.status() == 'Active' ? ' badge-success' :
+                                                  (c.status() == 'Renewed' ? ' badge-info' : ' badge-neutral')}">Active</span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="empty-state" th:if="${#lists.isEmpty(contracts)}">No contracts recorded.</div>
+        </section>
+    </div>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2 class="panel-title">Medical &amp; Injury History</h2>
+            <span class="panel-meta" th:text="${#lists.size(injuries) + ' record(s)'}">0</span>
+        </div>
+        <div class="panel-body">
+            <div class="table-wrap" th:if="${!#lists.isEmpty(injuries)}">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Injury Type</th>
+                        <th>Start Date</th>
+                        <th>Expected Return</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="inj : ${injuries}">
+                        <td th:text="${inj.injuryType()}">Injury</td>
+                        <td class="mono" th:text="${#temporals.format(inj.startDate(), 'yyyy-MM-dd')}">2026-01-01</td>
+                        <td class="mono" th:text="${#temporals.format(inj.expectedReturnDate(), 'yyyy-MM-dd')}">2026-02-01</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="empty-state" th:if="${#lists.isEmpty(injuries)}">No injuries recorded.</div>
+        </div>
+    </section>
+</main>
+
+<script th:inline="javascript">
+    (function () {
+        const labels = /*[[${valueHistory.![#temporals.format(valuationDate(), 'yyyy-MM-dd')]}]]*/ [];
+        const values = /*[[${valueHistory.![marketValue()]}]]*/ [];
+
+        const ctx = document.getElementById('marketValueChart');
+        if (ctx && window.Chart) {
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Market Value (€)',
+                        data: values,
+                        borderColor: '#1a66cc',
+                        backgroundColor: 'rgba(26, 102, 204, 0.12)',
+                        fill: true,
+                        tension: 0.25,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#0f2439'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: {
+                            ticks: {
+                                callback: v => '€' + (v / 1000000).toFixed(1) + 'M'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        const pos = /*[[${player.primaryPosition()}]]*/ 'Central Midfield';
+        const coords = {
+            'Goalkeeper': [40, 130],
+            'Centre-Back': [105, 130],
+            'Left-Back': [115, 50],
+            'Right-Back': [115, 210],
+            'Defensive Midfield': [170, 130],
+            'Central Midfield': [215, 130],
+            'Attacking Midfield': [270, 130],
+            'Left Winger': [315, 52],
+            'Right Winger': [315, 208],
+            'Centre-Forward': [355, 130]
+        };
+        const [cx, cy] = coords[pos] || [210, 130];
+        document.getElementById('posHalo').setAttribute('cx', cx);
+        document.getElementById('posHalo').setAttribute('cy', cy);
+        document.getElementById('posDot').setAttribute('cx', cx);
+        document.getElementById('posDot').setAttribute('cy', cy);
+        const lbl = document.getElementById('posLabel');
+        lbl.setAttribute('x', cx);
+        lbl.setAttribute('y', cy > 200 ? cy - 20 : cy + 28);
+    })();
+</script>
+</body>
+</html>

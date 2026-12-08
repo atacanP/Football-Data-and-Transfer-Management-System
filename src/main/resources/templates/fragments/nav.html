@@ -3,21 +3,59 @@
 <body>
 <header class="topbar" th:fragment="navbar(activePage)">
     <div class="topbar-inner">
-        <a class="brand" th:href="@{/}">
-            <span class="brand-title">Transfermarkt DB</span>
-            <span class="brand-tag">Scouting &amp; Valuation</span>
-        </a>
-        <nav class="nav-links" aria-label="Primary navigation">
-            <a th:href="@{/}"
-               class="nav-link"
-               th:classappend="${activePage == 'directory'} ? ' active'">Player Directory</a>
-            <a th:href="@{/players/manage}"
-               class="nav-link"
-               th:classappend="${activePage == 'manage'} ? ' active'">Manage Players</a>
-            <a th:href="@{/logs}"
-               class="nav-link"
-               th:classappend="${activePage == 'logs'} ? ' active'">SQL Audit Log</a>
-        </nav>
+        <div class="topbar-top">
+            <a class="brand" th:href="@{/}">
+                <span th:replace="~{fragments/visuals :: brandLogo}"></span>
+            </a>
+            <form class="global-search-form" method="get" th:action="@{/search}">
+                <input type="text"
+                       name="q"
+                       class="global-search-input"
+                       placeholder="Search players, clubs, leagues, agents..."
+                       th:value="${q}">
+                <button type="submit" class="global-search-btn">Search</button>
+            </form>
+            <a th:href="@{/admin}" class="nav-admin-pill">
+                <svg width="13" height="13" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                    <path d="M10 2L3 5v5c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V5l-7-3z"/>
+                </svg>
+                Admin Panel
+            </a>
+        </div>
+    </div>
+    <div class="topbar-nav-wrap">
+        <div class="topbar-inner">
+            <nav class="nav-links" aria-label="Primary navigation">
+                <a th:href="@{/}" class="nav-link" th:classappend="${activePage == 'directory'} ? ' active'">
+                    <svg class="nav-icon" width="14" height="14" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm1 4v4.5l3 1.8-.8 1.3L9.5 11.2V6H11z"/></svg>
+                    Scouting Hub
+                </a>
+                <a th:href="@{/leagues}" class="nav-link" th:classappend="${activePage == 'leagues'} ? ' active'">
+                    <svg class="nav-icon" width="14" height="14" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5 3h10v3a5 5 0 0 1-10 0V3zm4 8h2v4H9v-4zm-3 4h8v2H6v-2z"/></svg>
+                    Leagues
+                </a>
+                <a th:href="@{/clubs}" class="nav-link" th:classappend="${activePage == 'clubs'} ? ' active'">
+                    <svg class="nav-icon" width="14" height="14" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 2L3 5v5c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V5l-7-3z"/></svg>
+                    Clubs
+                </a>
+                <a th:href="@{/transfers}" class="nav-link" th:classappend="${activePage == 'transfers'} ? ' active'">
+                    <svg class="nav-icon" width="14" height="14" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M4 7h10l-2.5-2.5L13 3l5 5-5 5-1.5-1.5L14 9H4V7zm12 6H6l2.5 2.5L7 17l-5-5 5-5 1.5 1.5L6 11h10v2z"/></svg>
+                    Transfers
+                </a>
+                <a th:href="@{/contracts}" class="nav-link" th:classappend="${activePage == 'contracts'} ? ' active'">
+                    <svg class="nav-icon" width="14" height="14" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5 2h7l4 4v12H5V2zm6 1.5V7h3.5L11 3.5zM7 10h6v1.5H7V10zm0 3h6v1.5H7V13z"/></svg>
+                    Contracts &amp; Agents
+                </a>
+                <a th:href="@{/matches}" class="nav-link" th:classappend="${activePage == 'matches'} ? ' active'">
+                    <svg class="nav-icon" width="14" height="14" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M6 2h2v2h4V2h2v2h2a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h2V2zm-1 6v8h10V8H5z"/></svg>
+                    Matches
+                </a>
+                <a th:href="@{/compare}" class="nav-link" th:classappend="${activePage == 'compare'} ? ' active'">
+                    <svg class="nav-icon" width="14" height="14" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M3 14h3V8H3v6zm5.5 0h3V4h-3v10zm5.5 0h3v-4h-3v4z"/></svg>
+                    Compare
+                </a>
+            </nav>
+        </div>
     </div>
 </header>
 </body>

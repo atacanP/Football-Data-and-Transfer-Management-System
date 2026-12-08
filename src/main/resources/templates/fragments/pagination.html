@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="pager(pageResult)">
+    <div th:replace="~{fragments/pagination :: pagerWithParams(${pageResult}, 'page', 'size')}"></div>
+</div>
+
+<div class="pagination-bar" th:fragment="pagerWithParams(pageResult, pageParam, sizeParam)" th:if="${pageResult != null}">
+    <div class="pagination-info">
+        <span th:if="${pageResult.totalItems() > 0}"
+              th:text="${'Showing ' + pageResult.startItem() + '–' + pageResult.endItem() + ' of ' + #numbers.formatInteger(pageResult.totalItems(), 1, 'COMMA') + ' results'}">Showing 1–50 of 100 results</span>
+        <span th:if="${pageResult.totalItems() == 0}">Showing 0 results</span>
+    </div>
+
+    <div class="pagination-controls">
+        <label class="pagination-size-label">
+            <span>Rows:</span>
+            <select class="select select-sm pagination-size-select"
+                    onchange="if (this.value) window.location.href = this.value;"
+                    aria-label="Rows per page">
+                <option th:each="s : ${ {25, 50, 100} }"
+                        th:value="${@pageUrl.withSize(pageParam, sizeParam, s)}"
+                        th:selected="${pageResult.size() == s}"
+                        th:text="${s}">50</option>
+            </select>
+        </label>
+
+        <a class="page-btn"
+           th:if="${pageResult.hasPrevious()}"
+           th:href="${@pageUrl.withPage(pageParam, pageResult.page() - 1)}">&laquo; Prev</a>
+        <span class="page-btn disabled" th:if="${!pageResult.hasPrevious()}">&laquo; Prev</span>
+
+        <th:block th:each="p : ${pageResult.pageNumbers()}">
+            <span class="page-ellipsis" th:if="${p == null}">&hellip;</span>
+            <a class="page-btn"
+               th:if="${p != null and p != pageResult.page()}"
+               th:href="${@pageUrl.withPage(pageParam, p)}"
+               th:text="${p}">1</a>
+            <span class="page-btn active"
+                  th:if="${p != null and p == pageResult.page()}"
+                  th:text="${p}">1</span>
+        </th:block>
+
+        <a class="page-btn"
+           th:if="${pageResult.hasNext()}"
+           th:href="${@pageUrl.withPage(pageParam, pageResult.page() + 1)}">Next &raquo;</a>
+        <span class="page-btn disabled" th:if="${!pageResult.hasNext()}">Next &raquo;</span>
+    </div>
+</div>
+</body>
+</html>

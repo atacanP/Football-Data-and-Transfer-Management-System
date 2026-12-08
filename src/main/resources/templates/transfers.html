@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transfer Market Center — Transfermarkt DB</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css?v=3}">
+</head>
+<body>
+<div th:replace="~{fragments/nav :: navbar(${activePage})}"></div>
+
+<main class="container">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Transfer Market Center</h1>
+            <p class="page-subtitle">Official transfer ledger and atomic <code>@Transactional</code> transfer execution across contracts, players, and club budgets.</p>
+        </div>
+    </div>
+
+    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-error" th:text="${errorMessage}"></div>
+
+    <section class="kpi-grid kpi-grid-3">
+        <div class="kpi-card">
+            <div class="kpi-label">Filtered Transfer Spend</div>
+            <div class="kpi-value" th:text="${'€' + #numbers.formatDecimal(totalSpend, 1, 'COMMA', 0, 'POINT')}">€0</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Record Transfer Fee</div>
+            <div class="kpi-value" th:text="${'€' + #numbers.formatDecimal(recordFee, 1, 'COMMA', 0, 'POINT')}">€0</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Loan Deals</div>
+            <div class="kpi-value" th:text="${loanCount}">0</div>
+        </div>
+    </section>
+
+    <form class="filter-bar" method="get" th:action="@{/transfers}">
+        <div class="form-field">
+            <label class="form-label" for="year">Year</label>
+            <input id="year" name="year" type="number" min="2000" max="2030" class="input" th:value="${year}" placeholder="e.g. 2026">
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="filterType">Type</label>
+            <select id="filterType" name="contractType" class="select">
+                <option value="">All Types</option>
+                <option value="Permanent" th:selected="${selectedType == 'Permanent'}">Permanent</option>
+                <option value="Loan" th:selected="${selectedType == 'Loan'}">Loan</option>
+                <option value="Free Transfer" th:selected="${selectedType == 'Free Transfer'}">Free Transfer</option>
+            </select>
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="minFee">Min Fee (€)</label>
+            <input id="minFee" name="minFee" type="number" step="1000000" min="0" class="input" th:value="${minFee}">
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="filterClub">Club</label>
+            <select id="filterClub" name="clubId" class="select">
+                <option value="">All Clubs</option>
+                <option th:each="c : ${clubs}" th:value="${c.clubId()}" th:text="${c.name()}" th:selected="${c.clubId() == selectedClubId}"></option>
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Filter</button>
+        <a th:href="@{/transfers}" class="btn btn-secondary">Reset</a>
+    </form>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2 class="panel-title">Transfer Ledger</h2>
+            <span class="panel-meta" th:text="${#lists.size(transfers) + ' transfer(s)'}">0</span>
+        </div>
+        <div class="table-wrap" th:if="${!#lists.isEmpty(transfers)}">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Player</th>
+                    <th>From Club</th>
+                    <th>To Club</th>
+                    <th>Type</th>
+                    <th class="num">Fee</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="t : ${transfers}">
+                    <td class="mono" th:text="${#temporals.format(t.transferDate(), 'yyyy-MM-dd')}">2025-07-01</td>
+                    <td>
+                        <div class="entity-cell">
+                            <span th:replace="~{fragments/visuals :: playerAvatar(${t.playerName()}, ${t.toClubName()}, null, 'sm')}"></span>
+                            <a th:href="@{/players/{id}(id=${t.playerId()})}" class="player-name" th:text="${t.playerName()}">Player</a>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="entity-cell" style="gap:6px;">
+                            <span th:replace="~{fragments/visuals :: clubCrest(${t.fromClubName()}, 'sm')}"></span>
+                            <span th:text="${t.fromClubName()}">From</span>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="entity-cell" style="gap:6px;">
+                            <span class="transfer-arrow">&rarr;</span>
+                            <span th:replace="~{fragments/visuals :: clubCrest(${t.toClubName()}, 'sm')}"></span>
+                            <span th:text="${t.toClubName()}">To</span>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="badge"
+                              th:text="${t.contractType()}"
+                              th:classappend="${t.contractType() == 'Permanent' ? ' badge-info' : (t.contractType() == 'Loan' ? ' badge-warning' : ' badge-success')}">Permanent</span>
+                    </td>
+                    <td class="num"><span class="value-pill" th:text="${t.transferFee().signum() > 0 ? @ui.formatMarketValue(t.transferFee()) : 'Free'}">€0</span></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="empty-state" th:if="${#lists.isEmpty(transfers)}">No transfers matched the filter.</div>
+        <div th:replace="~{fragments/pagination :: pager(${transferPage})}"></div>
+    </section>
+</main>
+</body>
+</html>

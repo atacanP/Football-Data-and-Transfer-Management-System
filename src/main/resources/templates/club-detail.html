@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${club.clubName() + ' — Club Detail'}">Club Detail</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css?v=3}">
+</head>
+<body>
+<div th:replace="~{fragments/nav :: navbar(${activePage})}"></div>
+
+<main class="container">
+    <div class="tm-stadium-hero"
+         th:style="${'background: linear-gradient(135deg, ' + @ui.clubPrimary(club.clubName()) + ' 0%, #00193f 72%);'}">
+        <div class="tm-stadium-hero-left">
+            <div class="crest-hero-frame">
+                <span th:replace="~{fragments/visuals :: clubCrest(${club.clubName()}, 'lg')}"></span>
+            </div>
+            <div>
+                <h1 th:text="${club.clubName()}">Club Name</h1>
+                <div class="tm-meta-grid">
+                    <span class="flag-cell">
+                        <span th:replace="~{fragments/visuals :: countryFlag(${club.country()})}"></span>
+                        <span th:text="${club.country()}">Country</span>
+                    </span>
+                    <span><strong>League:</strong> <a th:href="@{/leagues(leagueId=${club.leagueId()})}" style="color:#ffffff; font-weight:600;" th:text="${club.leagueName()}">League</a></span>
+                    <span><strong>Stadium:</strong> <span th:text="${club.stadiumName() ?: '—'}">Stadium</span></span>
+                    <span><strong>Founded:</strong> <span th:text="${club.foundationYear() ?: '—'}">1900</span></span>
+                    <span><strong>Squad:</strong> <span th:text="${club.squadSize() + ' players (Avg Age ' + club.avgPlayerAge() + ')'}">0</span></span>
+                </div>
+            </div>
+        </div>
+        <div class="tm-market-value-card">
+            <div class="tm-market-value-label">Total Squad Market Value</div>
+            <div class="tm-value-big" th:text="${@ui.formatMarketValue(club.totalSquadValue())}">€0</div>
+            <div style="font-size:12px; color:#cbd5e1; margin-top:4px;">
+                Budget: <strong th:text="${@ui.formatMarketValue(club.budget())}">€0</strong>
+                &middot; Weekly Wages: <strong th:text="${'€' + #numbers.formatDecimal(club.weeklyWageBill(), 1, 'COMMA', 0, 'POINT')}">€0</strong>
+            </div>
+        </div>
+    </div>
+
+    <section class="panel" th:each="entry : ${groupedSquad}" th:if="${!#lists.isEmpty(entry.value)}">
+        <div class="panel-header">
+            <h2 class="panel-title" th:text="${entry.key}">Position Group</h2>
+            <span class="panel-meta" th:text="${#lists.size(entry.value) + ' player(s)'}">0</span>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Player</th>
+                    <th>Position</th>
+                    <th class="num">Age</th>
+                    <th>Nationality</th>
+                    <th>Contract End</th>
+                    <th class="num">Weekly Salary</th>
+                    <th class="num">Market Value</th>
+                    <th>Status</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="p : ${entry.value}">
+                    <td>
+                        <div class="entity-cell">
+                            <span th:replace="~{fragments/visuals :: playerAvatar(${p.fullName()}, ${club.clubName()}, ${p.availabilityStatus()}, 'sm')}"></span>
+                            <a th:href="@{/players/{id}(id=${p.playerId()})}" class="player-name" th:text="${p.fullName()}">Player</a>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="pos-pill" th:classappend="${' ' + @ui.positionBadgeClass(p.primaryPosition())}" th:text="${@ui.positionShort(p.primaryPosition())}">CF</span>
+                        <span style="margin-left:5px;" th:text="${p.primaryPosition()}">Pos</span>
+                    </td>
+                    <td class="num" th:text="${p.age()}">24</td>
+                    <td>
+                        <span class="flag-cell">
+                            <span th:replace="~{fragments/visuals :: countryFlag(${p.nationality()})}"></span>
+                            <span th:text="${p.nationality()}">Country</span>
+                        </span>
+                    </td>
+                    <td class="mono" th:text="${p.contractEndDate() != null ? #temporals.format(p.contractEndDate(), 'yyyy-MM-dd') : '—'}">2029-06-30</td>
+                    <td class="num" th:text="${p.weeklySalary() != null ? '€' + #numbers.formatDecimal(p.weeklySalary(), 1, 'COMMA', 0, 'POINT') : '—'}">€0</td>
+                    <td class="num"><span class="value-pill" th:text="${@ui.formatMarketValue(p.currentMarketValue())}">€0</span></td>
+                    <td><span class="badge" th:text="${p.availabilityStatus()}"
+                              th:classappend="${p.availabilityStatus() == 'Fit' ? ' badge-success' : ' badge-danger'}">Fit</span></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <div class="grid-2">
+        <section class="panel">
+            <div class="panel-header">
+                <h2 class="panel-title">Arrivals &amp; Departures</h2>
+                <span class="panel-meta"
+                      th:text="${'Net: €' + #numbers.formatDecimal(club.netTransferBalance(), 1, 'COMMA', 0, 'POINT')}">Net €0</span>
+            </div>
+            <div class="table-wrap" th:if="${!#lists.isEmpty(transfers)}">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Player</th>
+                        <th>Direction</th>
+                        <th class="num">Fee</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="t : ${transfers}">
+                        <td class="mono" th:text="${#temporals.format(t.transferDate(), 'yyyy-MM-dd')}">2025-07-01</td>
+                        <td><a th:href="@{/players/{id}(id=${t.playerId()})}" class="player-name" th:text="${t.playerName()}">Player</a></td>
+                        <td>
+                            <span class="badge" th:if="${t.toClubId() == club.clubId()}" style="background:var(--success-bg); color:var(--success-text);">IN</span>
+                            <span class="badge" th:if="${t.fromClubId() == club.clubId()}" style="background:var(--danger-bg); color:var(--danger-text);">OUT</span>
+                            <span th:text="${t.toClubId() == club.clubId() ? 'from ' + t.fromClubName() : 'to ' + t.toClubName()}">Club</span>
+                        </td>
+                        <td class="num" th:text="${t.transferFee().signum() > 0 ? '€' + #numbers.formatDecimal(t.transferFee(), 1, 'COMMA', 0, 'POINT') : t.contractType()}">€0</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="empty-state" th:if="${#lists.isEmpty(transfers)}">No transfers involving this club.</div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header"><h2 class="panel-title">Recent Matches</h2></div>
+            <div class="table-wrap" th:if="${!#lists.isEmpty(recentMatches)}">
+                <table class="data-table">
+                    <tbody>
+                    <tr th:each="m : ${recentMatches}">
+                        <td class="mono" th:text="${#temporals.format(m.matchDate(), 'yyyy-MM-dd')}">2026-10-01</td>
+                        <td><a th:href="@{/matches/{id}(id=${m.matchId()})}" th:text="${m.homeClubName() + ' vs ' + m.awayClubName()}">Match</a></td>
+                        <td class="num mono"><strong th:text="${m.homeScore() != null ? m.homeScore() + ' - ' + m.awayScore() : 'Scheduled'}">2 - 1</strong></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="empty-state" th:if="${#lists.isEmpty(recentMatches)}">No matches recorded.</div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

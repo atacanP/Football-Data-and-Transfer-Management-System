@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clubs Directory — Transfermarkt DB</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css?v=3}">
+</head>
+<body>
+<div th:replace="~{fragments/nav :: navbar(${activePage})}"></div>
+
+<main class="container">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Clubs &amp; Financial Overview</h1>
+            <p class="page-subtitle">Squad valuations, transfer budgets, and net spend sourced from <code>vw_club_financials</code>.</p>
+        </div>
+    </div>
+
+    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-error" th:text="${errorMessage}"></div>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2 class="panel-title">All Clubs</h2>
+            <span class="panel-meta" th:text="${#lists.size(clubs) + ' club(s)'}">0</span>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Club</th>
+                    <th>League</th>
+                    <th>Stadium</th>
+                    <th class="num">Squad</th>
+                    <th class="num">Squad Value</th>
+                    <th class="num">Transfer Budget</th>
+                    <th class="num">Net Transfer</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="c : ${clubs}">
+                    <td>
+                        <div class="entity-cell">
+                            <span th:replace="~{fragments/visuals :: clubCrest(${c.clubName()}, 'md')}"></span>
+                            <div class="entity-meta">
+                                <a th:href="@{/clubs/{id}(id=${c.clubId()})}" class="player-name" th:text="${c.clubName()}">Club</a>
+                                <span class="sub-meta flag-cell">
+                                    <span th:replace="~{fragments/visuals :: countryFlag(${c.country()})}"></span>
+                                    <span th:text="${c.country() + (c.foundationYear() != null ? ' · Est. ' + c.foundationYear() : '')}">Country</span>
+                                </span>
+                            </div>
+                        </div>
+                    </td>
+                    <td th:text="${c.leagueName()}">League</td>
+                    <td th:text="${c.stadiumName() != null ? c.stadiumName() : '—'}">Stadium</td>
+                    <td class="num" th:text="${c.squadSize()}">0</td>
+                    <td class="num"><span class="value-pill" th:text="${@ui.formatMarketValue(c.totalSquadValue())}">€0</span></td>
+                    <td class="num" th:text="${@ui.formatMarketValue(c.budget())}">€0</td>
+                    <td class="num" th:text="${'€' + #numbers.formatDecimal(c.netTransferBalance(), 1, 'COMMA', 0, 'POINT')}">€0</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leagues &amp; Standings — Transfermarkt DB</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css?v=3}">
+</head>
+<body>
+<div th:replace="~{fragments/nav :: navbar(${activePage})}"></div>
+
+<main class="container">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Leagues &amp; Live Standings</h1>
+            <p class="page-subtitle">Dynamic league tables computed from <code>vw_league_standings</code> and season leaderboards.</p>
+        </div>
+    </div>
+
+    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-error" th:text="${errorMessage}"></div>
+
+    <div class="tab-bar">
+        <a th:each="l : ${leagues}"
+           th:href="@{/leagues(leagueId=${l.leagueId()})}"
+           class="tab-pill"
+           style="display:inline-flex; align-items:center; gap:6px;"
+           th:classappend="${selectedLeague != null and l.leagueId() == selectedLeague.leagueId()} ? ' active'">
+            <span th:replace="~{fragments/visuals :: countryFlag(${l.country()})}"></span>
+            <span th:text="${l.name()}">League</span>
+        </a>
+    </div>
+
+    <section class="panel" th:if="${selectedLeague != null}">
+        <div class="panel-header">
+            <h2 class="panel-title">
+                <span th:replace="~{fragments/visuals :: leagueBadge(${selectedLeague.name() + ' — ' + selectedLeague.season()}, ${selectedLeague.country()})}"></span>
+            </h2>
+            <span class="panel-meta" th:text="${selectedLeague.country() + ' · Tier ' + selectedLeague.tier()}">Tier 1</span>
+        </div>
+        <div class="table-wrap" th:if="${!#lists.isEmpty(standings)}">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Pos</th>
+                    <th>Club</th>
+                    <th class="num">P</th>
+                    <th class="num">W</th>
+                    <th class="num">D</th>
+                    <th class="num">L</th>
+                    <th class="num">GF</th>
+                    <th class="num">GA</th>
+                    <th class="num">GD</th>
+                    <th class="num">Pts</th>
+                    <th class="num">Squad Value</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="s, iter : ${standings}"
+                    class="standings-row"
+                    th:classappend="${iter.count <= 4 ? ' zone-ucl' : (iter.count <= 6 ? ' zone-uel' : (iter.count > (#lists.size(standings) - 3) and #lists.size(standings) > 6 ? ' zone-rel' : ''))}">
+                    <td class="mono" th:text="${iter.count}">1</td>
+                    <td>
+                        <div class="entity-cell" style="gap:8px;">
+                            <span th:replace="~{fragments/visuals :: clubCrest(${s.clubName()}, 'sm')}"></span>
+                            <a th:href="@{/clubs/{id}(id=${s.clubId()})}" class="player-name" th:text="${s.clubName()}">Club</a>
+                        </div>
+                    </td>
+                    <td class="num" th:text="${s.played()}">0</td>
+                    <td class="num" th:text="${s.won()}">0</td>
+                    <td class="num" th:text="${s.drawn()}">0</td>
+                    <td class="num" th:text="${s.lost()}">0</td>
+                    <td class="num" th:text="${s.goalsFor()}">0</td>
+                    <td class="num" th:text="${s.goalsAgainst()}">0</td>
+                    <td class="num" th:text="${s.goalDifference()}">0</td>
+                    <td class="num"><strong th:text="${s.points()}">0</strong></td>
+                    <td class="num"><span class="value-pill" th:text="${@ui.formatMarketValue(s.squadMarketValue())}">€0</span></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="empty-state" th:if="${#lists.isEmpty(standings)}">No clubs in this league yet.</div>
+    </section>
+
+    <div class="grid-3">
+        <section class="panel">
+            <div class="panel-header"><h2 class="panel-title">Top Scorers</h2></div>
+            <div class="table-wrap" th:if="${!#lists.isEmpty(topScorers)}">
+                <table class="data-table compact-table">
+                    <tbody>
+                    <tr th:each="p : ${topScorers}">
+                        <td>
+                            <div class="entity-cell">
+                                <span th:replace="~{fragments/visuals :: playerAvatar(${p.fullName()}, ${p.clubName()}, ${p.availabilityStatus()}, 'xs')}"></span>
+                                <div class="entity-meta">
+                                    <a th:href="@{/players/{id}(id=${p.playerId()})}" class="player-name" th:text="${p.fullName()}">Player</a>
+                                    <span class="compact-single-line" th:text="${p.clubName()}">Club</span>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="num"><strong th:text="${p.totalGoals() + ' G'}">0 G</strong></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="empty-state" th:if="${#lists.isEmpty(topScorers)}">No data.</div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header"><h2 class="panel-title">Top Assists</h2></div>
+            <div class="table-wrap" th:if="${!#lists.isEmpty(topAssists)}">
+                <table class="data-table compact-table">
+                    <tbody>
+                    <tr th:each="p : ${topAssists}">
+                        <td>
+                            <div class="entity-cell">
+                                <span th:replace="~{fragments/visuals :: playerAvatar(${p.fullName()}, ${p.clubName()}, ${p.availabilityStatus()}, 'xs')}"></span>
+                                <div class="entity-meta">
+                                    <a th:href="@{/players/{id}(id=${p.playerId()})}" class="player-name" th:text="${p.fullName()}">Player</a>
+                                    <span class="compact-single-line" th:text="${p.clubName()}">Club</span>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="num"><strong th:text="${p.totalAssists() + ' A'}">0 A</strong></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="empty-state" th:if="${#lists.isEmpty(topAssists)}">No data.</div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header"><h2 class="panel-title">Highest Rated</h2></div>
+            <div class="table-wrap" th:if="${!#lists.isEmpty(topRated)}">
+                <table class="data-table compact-table">
+                    <tbody>
+                    <tr th:each="p : ${topRated}">
+                        <td>
+                            <div class="entity-cell">
+                                <span th:replace="~{fragments/visuals :: playerAvatar(${p.fullName()}, ${p.clubName()}, ${p.availabilityStatus()}, 'xs')}"></span>
+                                <div class="entity-meta">
+                                    <a th:href="@{/players/{id}(id=${p.playerId()})}" class="player-name" th:text="${p.fullName()}">Player</a>
+                                    <span class="compact-single-line" th:text="${p.clubName()}">Club</span>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="num"><span class="rating-badge" th:classappend="${' ' + @ui.ratingBadgeClass(p.avgRating())}" th:text="${p.avgRating()}">7.5</span></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="empty-state" th:if="${#lists.isEmpty(topRated)}">No data.</div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

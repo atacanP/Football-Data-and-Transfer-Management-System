@@ -5,6 +5,9 @@ import java.math.BigDecimal;
 public record DashboardKpis(
         long totalPlayers,
         BigDecimal totalMarketValue,
-        long activeClubs
+        BigDecimal totalTransferVolume,
+        long activeClubs,
+        long totalMatches,
+        BigDecimal avgMatchRating
 ) {
 }

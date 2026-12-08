@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clubs &amp; Leagues — Admin Panel</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css?v=3}">
+</head>
+<body>
+<div th:replace="~{admin/fragments/admin-nav :: navbar(${activeAdminTab})}"></div>
+
+<main class="container">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Clubs &amp; Leagues Administration</h1>
+            <p class="page-subtitle">Create or delete leagues, register clubs, and inline edit club budgets, stadiums, and leagues.</p>
+        </div>
+    </div>
+
+    <div th:replace="~{admin/fragments/admin-nav :: alerts}"></div>
+
+    <div class="grid-2">
+        <section class="panel">
+            <div class="panel-header"><h2 class="panel-title">Add New League</h2></div>
+            <div class="panel-body">
+                <form method="post" th:action="@{/admin/leagues/add}" class="form-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+                    <div class="form-field">
+                        <label class="form-label" for="leagueName">League Name *</label>
+                        <input id="leagueName" name="name" type="text" class="input" placeholder="e.g. Ligue 1" required>
+                    </div>
+                    <div class="form-field">
+                        <label class="form-label" for="leagueCountry">Country *</label>
+                        <input id="leagueCountry" name="country" type="text" class="input" placeholder="e.g. France" required>
+                    </div>
+                    <div class="form-field">
+                        <label class="form-label" for="tier">Tier *</label>
+                        <input id="tier" name="tier" type="number" min="1" value="1" class="input" required>
+                    </div>
+                    <div class="form-field">
+                        <label class="form-label" for="season">Season *</label>
+                        <input id="season" name="season" type="text" value="2026/2027" class="input" required>
+                    </div>
+                    <div class="form-actions" style="grid-column: 1 / -1;">
+                        <button type="submit" class="btn btn-primary">Add League</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header"><h2 class="panel-title">Register New Club</h2></div>
+            <div class="panel-body">
+                <form method="post" th:action="@{/admin/clubs/add}" class="form-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+                    <div class="form-field">
+                        <label class="form-label" for="clubName">Club Name *</label>
+                        <input id="clubName" name="name" type="text" class="input" required>
+                    </div>
+                    <div class="form-field">
+                        <label class="form-label" for="clubLeagueId">League *</label>
+                        <select id="clubLeagueId" name="leagueId" class="select" required>
+                            <option th:each="l : ${leagues}" th:value="${l.leagueId()}" th:text="${l.name()}"></option>
+                        </select>
+                    </div>
+                    <div class="form-field">
+                        <label class="form-label" for="clubCountry">Country *</label>
+                        <input id="clubCountry" name="country" type="text" class="input" required>
+                    </div>
+                    <div class="form-field">
+                        <label class="form-label" for="stadiumName">Stadium</label>
+                        <input id="stadiumName" name="stadiumName" type="text" class="input">
+                    </div>
+                    <div class="form-field">
+                        <label class="form-label" for="foundationYear">Foundation Year</label>
+                        <input id="foundationYear" name="foundationYear" type="number" min="1850" max="2026" class="input">
+                    </div>
+                    <div class="form-field">
+                        <label class="form-label" for="budget">Transfer Budget (€) *</label>
+                        <input id="budget" name="budget" type="number" step="100000" min="0" class="input" required>
+                    </div>
+                    <div class="form-actions" style="grid-column: 1 / -1;">
+                        <button type="submit" class="btn btn-primary">Add Club</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </div>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2 class="panel-title">Leagues</h2>
+            <span class="panel-meta" th:text="${#lists.size(leagues) + ' league(s)'}">0</span>
+        </div>
+        <div class="table-wrap" th:if="${!#lists.isEmpty(leagues)}">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Country</th>
+                    <th>Tier</th>
+                    <th>Season</th>
+                    <th>Delete</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="l : ${leagues}">
+                    <td class="mono" th:text="${l.leagueId()}">1</td>
+                    <td class="player-name" th:text="${l.name()}">League</td>
+                    <td th:text="${l.country()}">Country</td>
+                    <td th:text="${l.tier()}">1</td>
+                    <td class="mono" th:text="${l.season()}">2026/2027</td>
+                    <td>
+                        <form method="post" th:action="@{/admin/leagues/delete}"
+                              onsubmit="return confirm('Delete this league?');" style="margin:0;">
+                            <input type="hidden" name="leagueId" th:value="${l.leagueId()}">
+                            <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2 class="panel-title">All Clubs — Inline Edit &amp; Delete</h2>
+            <span class="panel-meta" th:text="${#lists.size(clubs) + ' club(s)'}">0</span>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Club</th>
+                    <th class="num">Squad</th>
+                    <th class="num">Squad Value</th>
+                    <th>Inline Edit (Budget €, Stadium, League)</th>
+                    <th>Delete</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="c : ${clubs}">
+                    <td>
+                        <div class="entity-cell">
+                            <span th:replace="~{fragments/visuals :: clubCrest(${c.clubName()}, 'sm')}"></span>
+                            <div class="entity-meta">
+                                <a th:href="@{/clubs/{id}(id=${c.clubId()})}" class="player-name" th:text="${c.clubName()}">Club</a>
+                                <span class="sub-meta flag-cell">
+                                    <span th:replace="~{fragments/visuals :: countryFlag(${c.country()})}"></span>
+                                    <span th:text="${c.country() + (c.foundationYear() != null ? ' · Est. ' + c.foundationYear() : '')}">Country</span>
+                                </span>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="num" th:text="${c.squadSize()}">0</td>
+                    <td class="num"><span class="value-pill" th:text="${@ui.formatMarketValue(c.totalSquadValue())}">€0</span></td>
+                    <td>
+                        <form class="inline-update-form" method="post" th:action="@{/admin/clubs/update}">
+                            <input type="hidden" name="clubId" th:value="${c.clubId()}">
+                            <input type="number" name="budget" step="100000" min="0" class="input input-sm" style="width:130px;"
+                                   th:value="${c.budget().toPlainString()}" required>
+                            <input type="text" name="stadiumName" class="input input-sm" style="width:140px;"
+                                   th:value="${c.stadiumName()}" placeholder="Stadium">
+                            <select name="leagueId" class="select select-sm" style="width:155px;" required>
+                                <option th:each="l : ${leagues}" th:value="${l.leagueId()}" th:text="${l.name()}"
+                                        th:selected="${l.leagueId() == c.leagueId()}">League</option>
+                            </select>
+                            <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                        </form>
+                    </td>
+                    <td>
+                        <form method="post" th:action="@{/admin/clubs/delete}"
+                              onsubmit="return confirm('Delete this club?');" style="margin:0;">
+                            <input type="hidden" name="clubId" th:value="${c.clubId()}">
+                            <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>

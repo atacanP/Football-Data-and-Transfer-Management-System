@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Matches &amp; Stats — Admin Panel</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css?v=3}">
+</head>
+<body>
+<div th:replace="~{admin/fragments/admin-nav :: navbar(${activeAdminTab})}"></div>
+
+<main class="container">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Matches &amp; Player Stats Administration</h1>
+            <p class="page-subtitle">Schedule fixtures, update match scores, and log or delete individual player match performances.</p>
+        </div>
+    </div>
+
+    <div th:replace="~{admin/fragments/admin-nav :: alerts}"></div>
+
+    <section class="panel">
+        <div class="panel-header"><h2 class="panel-title">Schedule / Record Match</h2></div>
+        <div class="panel-body">
+            <form method="post" th:action="@{/admin/matches/add}" class="form-grid-4">
+                <div class="form-field">
+                    <label class="form-label" for="leagueId">League *</label>
+                    <select id="leagueId" name="leagueId" class="select" required>
+                        <option th:each="l : ${leagues}" th:value="${l.leagueId()}" th:text="${l.name()}"></option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="homeClubId">Home Club *</label>
+                    <select id="homeClubId" name="homeClubId" class="select" required>
+                        <option th:each="c : ${clubs}" th:value="${c.clubId()}" th:text="${c.name()}"></option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="awayClubId">Away Club *</label>
+                    <select id="awayClubId" name="awayClubId" class="select" required>
+                        <option th:each="c : ${clubs}" th:value="${c.clubId()}" th:text="${c.name()}"></option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="matchDate">Kickoff Date &amp; Time *</label>
+                    <input id="matchDate" name="matchDate" type="datetime-local" class="input" required>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="homeScore">Home Score</label>
+                    <input id="homeScore" name="homeScore" type="number" min="0" class="input" placeholder="Blank if upcoming">
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="awayScore">Away Score</label>
+                    <input id="awayScore" name="awayScore" type="number" min="0" class="input" placeholder="Blank if upcoming">
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="stadium">Stadium</label>
+                    <input id="stadium" name="stadium" type="text" class="input">
+                </div>
+                <div class="form-field" style="justify-content:end;">
+                    <button type="submit" class="btn btn-primary">Record Match</button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2 class="panel-title">Fixtures &amp; Results</h2>
+            <span class="panel-meta" th:text="${#lists.size(matches) + ' match(es)'}">0</span>
+        </div>
+        <div class="table-wrap" th:if="${!#lists.isEmpty(matches)}">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Date</th>
+                    <th>League</th>
+                    <th>Fixture</th>
+                    <th>Update Score</th>
+                    <th>Stats &amp; Delete</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="m : ${matches}">
+                    <td class="mono" th:text="${m.matchId()}">1</td>
+                    <td class="mono" th:text="${#temporals.format(m.matchDate(), 'yyyy-MM-dd HH:mm')}">2026-10-01 20:00</td>
+                    <td th:text="${m.leagueName()}">League</td>
+                    <td>
+                        <a th:href="@{/matches/{id}(id=${m.matchId()})}" class="player-name"
+                           th:text="${m.homeClubName() + ' vs ' + m.awayClubName()}">Match</a>
+                    </td>
+                    <td>
+                        <form class="inline-update-form" method="post" th:action="@{/admin/matches/score}">
+                            <input type="hidden" name="matchId" th:value="${m.matchId()}">
+                            <input type="number" name="homeScore" min="0" class="input input-sm" style="width:58px;"
+                                   th:value="${m.homeScore()}" placeholder="H" required>
+                            <span>-</span>
+                            <input type="number" name="awayScore" min="0" class="input input-sm" style="width:58px;"
+                                   th:value="${m.awayScore()}" placeholder="A" required>
+                            <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                        </form>
+                    </td>
+                    <td>
+                        <div style="display:flex; gap:6px;">
+                            <a th:href="@{/admin/matches(matchId=${m.matchId()})}" class="btn btn-secondary btn-sm">Manage Stats</a>
+                            <form method="post" th:action="@{/admin/matches/delete}"
+                                  onsubmit="return confirm('Delete this match?');" style="margin:0;">
+                                <input type="hidden" name="matchId" th:value="${m.matchId()}">
+                                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="empty-state" th:if="${#lists.isEmpty(matches)}">No matches found.</div>
+        <div th:replace="~{fragments/pagination :: pager(${matchPage})}"></div>
+    </section>
+
+    <section class="panel" th:if="${selectedMatch != null}">
+        <div class="panel-header">
+            <h2 class="panel-title"
+                th:text="${'Player Match Stats — #' + selectedMatch.matchId() + ': ' + selectedMatch.homeClubName() + ' vs ' + selectedMatch.awayClubName()}">Match Stats</h2>
+            <span class="panel-meta" th:text="${#lists.size(matchStats) + ' stat row(s)'}">0</span>
+        </div>
+        <div class="panel-body">
+            <form method="post" th:action="@{/admin/matches/stats/add}" class="form-grid-4" style="margin-bottom:18px;">
+                <input type="hidden" name="matchId" th:value="${selectedMatch.matchId()}">
+                <div class="form-field">
+                    <label class="form-label" for="statPlayerId">Player *</label>
+                    <select id="statPlayerId" name="playerId" class="select" required>
+                        <optgroup th:label="${selectedMatch.homeClubName()}">
+                            <option th:each="p : ${homePlayers}" th:value="${p.playerId()}" th:text="${p.fullName() + ' (' + p.primaryPosition() + ')'}"></option>
+                        </optgroup>
+                        <optgroup th:label="${selectedMatch.awayClubName()}">
+                            <option th:each="p : ${awayPlayers}" th:value="${p.playerId()}" th:text="${p.fullName() + ' (' + p.primaryPosition() + ')'}"></option>
+                        </optgroup>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="minutesPlayed">Minutes (0–120) *</label>
+                    <input id="minutesPlayed" name="minutesPlayed" type="number" min="0" max="120" value="90" class="input" required>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="goals">Goals</label>
+                    <input id="goals" name="goals" type="number" min="0" value="0" class="input" required>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="assists">Assists</label>
+                    <input id="assists" name="assists" type="number" min="0" value="0" class="input" required>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="yellowCards">Yellow Cards (0–2)</label>
+                    <input id="yellowCards" name="yellowCards" type="number" min="0" max="2" value="0" class="input" required>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="redCards">Red Cards (0–1)</label>
+                    <input id="redCards" name="redCards" type="number" min="0" max="1" value="0" class="input" required>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="rating">Rating (0.0–10.0)</label>
+                    <input id="rating" name="rating" type="number" step="0.1" min="0" max="10" value="7.5" class="input">
+                </div>
+                <div class="form-field" style="justify-content:end;">
+                    <button type="submit" class="btn btn-primary">Log Stat</button>
+                </div>
+            </form>
+
+            <div class="table-wrap" th:if="${!#lists.isEmpty(matchStats)}">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Player</th>
+                        <th>Club</th>
+                        <th class="num">Min</th>
+                        <th class="num">Goals</th>
+                        <th class="num">Assists</th>
+                        <th class="num">YC</th>
+                        <th class="num">RC</th>
+                        <th class="num">Rating</th>
+                        <th>Delete</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="s : ${matchStats}">
+                        <td class="player-name" th:text="${s.playerName()}">Player</td>
+                        <td th:text="${s.clubName()}">Club</td>
+                        <td class="num" th:text="${s.minutesPlayed()}">90</td>
+                        <td class="num" th:text="${s.goals()}">0</td>
+                        <td class="num" th:text="${s.assists()}">0</td>
+                        <td class="num" th:text="${s.yellowCards()}">0</td>
+                        <td class="num" th:text="${s.redCards()}">0</td>
+                        <td class="num"><span class="badge badge-info" th:text="${s.rating() ?: '—'}">7.5</span></td>
+                        <td>
+                            <form method="post" th:action="@{/admin/matches/stats/delete}"
+                                  onsubmit="return confirm('Delete this stat row?');" style="margin:0;">
+                                <input type="hidden" name="statId" th:value="${s.statId()}">
+                                <input type="hidden" name="matchId" th:value="${selectedMatch.matchId()}">
+                                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="empty-state" th:if="${#lists.isEmpty(matchStats)}">No player stats logged for this match yet.</div>
+        </div>
+    </section>
+</main>
+</body>
+</html>

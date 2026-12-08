@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FIFA Agents &amp; Agencies — Transfermarkt DB</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css?v=3}">
+</head>
+<body>
+<div th:replace="~{fragments/nav :: navbar(${activePage})}"></div>
+
+<main class="container">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">FIFA Agents &amp; Agencies</h1>
+            <p class="page-subtitle">Manage licensed player agents and track active client portfolio market value.</p>
+        </div>
+        <a th:href="@{/contracts}" class="btn btn-secondary">← Back to Contracts</a>
+    </div>
+
+    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-error" th:text="${errorMessage}"></div>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2 class="panel-title">Registered Agents</h2>
+            <span class="panel-meta" th:text="${#lists.size(agents) + ' agent(s)'}">0</span>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Agent Name</th>
+                    <th>Agency</th>
+                    <th>Contact Email</th>
+                    <th class="num">Clients</th>
+                    <th class="num">Portfolio Value</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="a : ${agents}">
+                    <td class="mono" th:text="${a.agentId()}">1</td>
+                    <td class="player-name" th:text="${a.name()}">Agent</td>
+                    <td th:text="${a.agencyName() != null ? a.agencyName() : 'Independent'}">Agency</td>
+                    <td class="mono" th:text="${a.contactEmail()}">email@example.com</td>
+                    <td class="num" th:text="${a.playerCount()}">0</td>
+                    <td class="num"><span class="value-pill" th:text="${@ui.formatMarketValue(a.totalPortfolioValue())}">€0</span></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global Search — Transfermarkt DB</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css?v=3}">
+</head>
+<body>
+<div th:replace="~{fragments/nav :: navbar(${activePage})}"></div>
+
+<main class="container">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Global Search Results</h1>
+            <p class="page-subtitle">Matches across Players, Clubs, Leagues, and FIFA Agents for "<strong th:text="${q}"></strong>"</p>
+        </div>
+        <a th:href="@{/}" class="btn btn-secondary">Back to Scouting Hub</a>
+    </div>
+
+    <div class="grid-2">
+        <section class="panel">
+            <div class="panel-header">
+                <h2 class="panel-title">Players</h2>
+                <span class="panel-meta" th:text="${#lists.size(results.players()) + ' found'}">0</span>
+            </div>
+            <div class="table-wrap" th:if="${!#lists.isEmpty(results.players())}">
+                <table class="data-table">
+                    <tbody>
+                    <tr th:each="p : ${results.players()}">
+                        <td>
+                            <div class="entity-cell">
+                                <span th:replace="~{fragments/visuals :: playerAvatar(${p.fullName()}, ${p.clubName()}, ${p.availabilityStatus()}, 'xs')}"></span>
+                                <div class="entity-meta">
+                                    <a th:href="@{/players/{id}(id=${p.playerId()})}" class="player-name" th:text="${p.fullName()}">Player</a>
+                                    <span class="sub-meta" th:text="${p.primaryPosition() + ' · ' + p.clubName()}">Pos · Club</span>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="num"><span class="value-pill" th:text="${@ui.formatMarketValue(p.currentMarketValue())}">€0</span></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="empty-state" th:if="${#lists.isEmpty(results.players())}">No matching players.</div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <h2 class="panel-title">Clubs</h2>
+                <span class="panel-meta" th:text="${#lists.size(results.clubs()) + ' found'}">0</span>
+            </div>
+            <div class="table-wrap" th:if="${!#lists.isEmpty(results.clubs())}">
+                <table class="data-table">
+                    <tbody>
+                    <tr th:each="c : ${results.clubs()}">
+                        <td>
+                            <div class="entity-cell">
+                                <span th:replace="~{fragments/visuals :: clubCrest(${c.clubName()}, 'sm')}"></span>
+                                <div class="entity-meta">
+                                    <a th:href="@{/clubs/{id}(id=${c.clubId()})}" class="player-name" th:text="${c.clubName()}">Club</a>
+                                    <span class="sub-meta" th:text="${c.leagueName() + ' · ' + (c.stadiumName() ?: c.country())}">League</span>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="num"><span class="value-pill" th:text="${@ui.formatMarketValue(c.totalSquadValue())}">€0</span></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="empty-state" th:if="${#lists.isEmpty(results.clubs())}">No matching clubs.</div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <h2 class="panel-title">Leagues</h2>
+                <span class="panel-meta" th:text="${#lists.size(results.leagues()) + ' found'}">0</span>
+            </div>
+            <div class="table-wrap" th:if="${!#lists.isEmpty(results.leagues())}">
+                <table class="data-table">
+                    <tbody>
+                    <tr th:each="l : ${results.leagues()}">
+                        <td>
+                            <div class="entity-cell" style="gap:8px;">
+                                <span th:replace="~{fragments/visuals :: countryFlag(${l.country()})}"></span>
+                                <div class="entity-meta">
+                                    <a th:href="@{/leagues(leagueId=${l.leagueId()})}" class="player-name" th:text="${l.name()}">League</a>
+                                    <span class="sub-meta" th:text="${l.country() + ' · Tier ' + l.tier()}">Country</span>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="num" th:text="${l.season()}">2026/2027</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="empty-state" th:if="${#lists.isEmpty(results.leagues())}">No matching leagues.</div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <h2 class="panel-title">FIFA Agents &amp; Agencies</h2>
+                <span class="panel-meta" th:text="${#lists.size(results.agents()) + ' found'}">0</span>
+            </div>
+            <div class="table-wrap" th:if="${!#lists.isEmpty(results.agents())}">
+                <table class="data-table">
+                    <tbody>
+                    <tr th:each="a : ${results.agents()}">
+                        <td>
+                            <a th:href="@{/agents}" class="player-name" th:text="${a.name()}">Agent</a>
+                            <span class="sub-meta" th:text="${(a.agencyName() ?: 'Independent') + ' · ' + a.contactEmail()}">Agency</span>
+                        </td>
+                        <td class="num" th:text="${a.playerCount() + ' player(s)'}">0</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="empty-state" th:if="${#lists.isEmpty(results.agents())}">No matching agents.</div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

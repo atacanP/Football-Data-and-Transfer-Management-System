@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transfers &amp; Contracts — Admin Panel</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css?v=3}">
+</head>
+<body>
+<div th:replace="~{admin/fragments/admin-nav :: navbar(${activeAdminTab})}"></div>
+
+<main class="container">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Transfers &amp; Contracts Administration</h1>
+            <p class="page-subtitle">Execute atomic 5-step transfers, renew or terminate contracts, and manage transfer/contract records.</p>
+        </div>
+    </div>
+
+    <div th:replace="~{admin/fragments/admin-nav :: alerts}"></div>
+
+    <div class="grid-2">
+        <section class="panel">
+            <div class="panel-header">
+                <h2 class="panel-title">Execute Official Player Transfer</h2>
+                <span class="panel-meta">Atomic @Transactional</span>
+            </div>
+            <div class="panel-body">
+                <form method="post" th:action="@{/admin/transfers/execute}" class="form-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+                    <div class="form-field">
+                        <label class="form-label" for="playerId">Player *</label>
+                        <select id="playerId" name="playerId" class="select" required>
+                            <option th:each="p : ${players}" th:value="${p.playerId()}"
+                                    th:text="${p.fullName() + ' (' + p.clubName() + ')'}"></option>
+                        </select>
+                    </div>
+                    <div class="form-field">
+                        <label class="form-label" for="toClubId">Destination Club</label>
+                        <select id="toClubId" name="toClubId" class="select">
+                            <option value="">Free Agent (Release)</option>
+                            <option th:each="c : ${clubs}" th:value="${c.clubId()}" th:text="${c.name()}"></option>
+                        </select>
+                    </div>
+                    <div class="form-field">
+                        <label class="form-label" for="agentId">Representing Agent</label>
+                        <select id="agentId" name="agentId" class="select">
+                            <option value="">No Agent</option>
+                            <option th:each="a : ${agents}" th:value="${a.agentId()}" th:text="${a.name() + ' (' + (a.agencyName() ?: 'Independent') + ')'}"></option>
+                        </select>
+                    </div>
+                    <div class="form-field">
+                        <label class="form-label" for="contractType">Transfer Type *</label>
+                        <select id="contractType" name="contractType" class="select" required>
+                            <option value="Permanent">Permanent</option>
+                            <option value="Loan">Loan</option>
+                            <option value="Free Transfer">Free Transfer</option>
+                        </select>
+                    </div>
+                    <div class="form-field">
+                        <label class="form-label" for="transferFee">Transfer Fee (€) *</label>
+                        <input id="transferFee" name="transferFee" type="number" step="100000" min="0" value="0" class="input" required>
+                    </div>
+                    <div class="form-field">
+                        <label class="form-label" for="transferDate">Transfer Date *</label>
+                        <input id="transferDate" name="transferDate" type="date" th:value="${today}" class="input" required>
+                    </div>
+                    <div class="form-field">
+                        <label class="form-label" for="newEndDate">New Contract End Date</label>
+                        <input id="newEndDate" name="newEndDate" type="date" th:value="${defaultEndDate}" class="input">
+                    </div>
+                    <div class="form-field">
+                        <label class="form-label" for="weeklySalary">Weekly Salary (€)</label>
+                        <input id="weeklySalary" name="weeklySalary" type="number" step="1000" min="0" value="50000" class="input">
+                    </div>
+                    <div class="form-field" style="grid-column: 1 / -1;">
+                        <label class="form-label" for="buyoutClause">Buyout Clause (€)</label>
+                        <input id="buyoutClause" name="buyoutClause" type="number" step="1000000" min="0" class="input" placeholder="Optional">
+                    </div>
+                    <div class="form-actions" style="grid-column: 1 / -1;">
+                        <button type="submit" class="btn btn-primary">Execute Transfer</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <h2 class="panel-title">Renew / Extend Contract</h2>
+                <span class="panel-meta">Atomic @Transactional</span>
+            </div>
+            <div class="panel-body">
+                <form method="post" th:action="@{/admin/contracts/renew}" class="form-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+                    <div class="form-field">
+                        <label class="form-label" for="cPlayerId">Player *</label>
+                        <select id="cPlayerId" name="playerId" class="select" required>
+                            <option th:each="p : ${players}" th:value="${p.playerId()}"
+                                    th:text="${p.fullName() + ' (' + p.clubName() + ')'}"></option>
+                        </select>
+                    </div>
+                    <div class="form-field">
+                        <label class="form-label" for="cClubId">Club *</label>
+                        <select id="cClubId" name="clubId" class="select" required>
+                            <option th:each="c : ${clubs}" th:value="${c.clubId()}" th:text="${c.name()}"></option>
+                        </select>
+                    </div>
+                    <div class="form-field">
+                        <label class="form-label" for="cAgentId">Agent</label>
+                        <select id="cAgentId" name="agentId" class="select">
+                            <option value="">No Agent</option>
+                            <option th:each="a : ${agents}" th:value="${a.agentId()}" th:text="${a.name()}"></option>
+                        </select>
+                    </div>
+                    <div class="form-field">
+                        <label class="form-label" for="startDate">Start Date *</label>
+                        <input id="startDate" name="startDate" type="date" th:value="${today}" class="input" required>
+                    </div>
+                    <div class="form-field">
+                        <label class="form-label" for="endDate">End Date *</label>
+                        <input id="endDate" name="endDate" type="date" th:value="${defaultEndDate}" class="input" required>
+                    </div>
+                    <div class="form-field">
+                        <label class="form-label" for="cWeeklySalary">Weekly Salary (€) *</label>
+                        <input id="cWeeklySalary" name="weeklySalary" type="number" step="1000" min="0" value="80000" class="input" required>
+                    </div>
+                    <div class="form-field" style="grid-column: 1 / -1;">
+                        <label class="form-label" for="cBuyoutClause">Buyout Clause (€)</label>
+                        <input id="cBuyoutClause" name="buyoutClause" type="number" step="1000000" min="0" class="input" placeholder="Optional">
+                    </div>
+                    <div class="form-actions" style="grid-column: 1 / -1;">
+                        <button type="submit" class="btn btn-primary">Renew Contract</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </div>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2 class="panel-title">Transfer Ledger</h2>
+            <span class="panel-meta" th:text="${#lists.size(transfers) + ' transfer(s)'}">0</span>
+        </div>
+        <div class="table-wrap" th:if="${!#lists.isEmpty(transfers)}">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Date</th>
+                    <th>Player</th>
+                    <th>From Club</th>
+                    <th>To Club</th>
+                    <th>Type</th>
+                    <th class="num">Fee</th>
+                    <th>Delete</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="t : ${transfers}">
+                    <td class="mono" th:text="${t.transferId()}">1</td>
+                    <td class="mono" th:text="${#temporals.format(t.transferDate(), 'yyyy-MM-dd')}">2025-07-01</td>
+                    <td><a th:href="@{/players/{id}(id=${t.playerId()})}" class="player-name" th:text="${t.playerName()}">Player</a></td>
+                    <td th:text="${t.fromClubName()}">From</td>
+                    <td th:text="${t.toClubName()}">To</td>
+                    <td><span class="badge badge-info" th:text="${t.contractType()}">Permanent</span></td>
+                    <td class="num"><span class="value-pill" th:text="${t.transferFee().signum() > 0 ? '€' + #numbers.formatDecimal(t.transferFee(), 1, 'COMMA', 0, 'POINT') : 'Free'}">€0</span></td>
+                    <td>
+                        <form method="post" th:action="@{/admin/transfers/delete}"
+                              onsubmit="return confirm('Delete this transfer record?');" style="margin:0;">
+                            <input type="hidden" name="transferId" th:value="${t.transferId()}">
+                            <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="empty-state" th:if="${#lists.isEmpty(transfers)}">No transfers recorded.</div>
+        <div th:replace="~{fragments/pagination :: pager(${transferPage})}"></div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2 class="panel-title">Contracts Ledger</h2>
+            <span class="panel-meta" th:text="${#lists.size(contracts) + ' contract(s)'}">0</span>
+        </div>
+        <div class="table-wrap" th:if="${!#lists.isEmpty(contracts)}">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Player</th>
+                    <th>Club</th>
+                    <th>Agent</th>
+                    <th>Start &rarr; End</th>
+                    <th class="num">Weekly Salary</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="c : ${contracts}">
+                    <td class="mono" th:text="${c.contractId()}">1</td>
+                    <td><a th:href="@{/players/{id}(id=${c.playerId()})}" class="player-name" th:text="${c.playerName()}">Player</a></td>
+                    <td th:text="${c.clubName()}">Club</td>
+                    <td th:text="${c.agentName()}">Agent</td>
+                    <td class="mono" th:text="${c.startDate() + ' → ' + c.endDate()}">Dates</td>
+                    <td class="num" th:text="${'€' + #numbers.formatDecimal(c.weeklySalary(), 1, 'COMMA', 0, 'POINT')}">€0</td>
+                    <td>
+                        <span class="badge" th:text="${c.status()}"
+                              th:classappend="${c.status() == 'Active' ? ' badge-success' :
+                                              (c.status() == 'Renewed' ? ' badge-info' : ' badge-neutral')}">Active</span>
+                    </td>
+                    <td>
+                        <div style="display:flex; gap:6px;">
+                            <form th:if="${c.status() == 'Active'}" method="post"
+                                  th:action="@{/admin/contracts/terminate}"
+                                  onsubmit="return confirm('Terminate this contract and make player a Free Agent?');" style="margin:0;">
+                                <input type="hidden" name="contractId" th:value="${c.contractId()}">
+                                <button type="submit" class="btn btn-secondary btn-sm">Terminate</button>
+                            </form>
+                            <form method="post" th:action="@{/admin/contracts/delete}"
+                                  onsubmit="return confirm('Delete this contract record?');" style="margin:0;">
+                                <input type="hidden" name="contractId" th:value="${c.contractId()}">
+                                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="empty-state" th:if="${#lists.isEmpty(contracts)}">No contracts recorded.</div>
+        <div th:replace="~{fragments/pagination :: pagerWithParams(${contractPage}, 'cPage', 'cSize')}"></div>
+    </section>
+</main>
+</body>
+</html>

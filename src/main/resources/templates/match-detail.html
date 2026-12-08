@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${match.homeClubName() + ' vs ' + match.awayClubName() + ' — Match Report'}">Match Report</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css?v=3}">
+</head>
+<body>
+<div th:replace="~{fragments/nav :: navbar(${activePage})}"></div>
+
+<main class="container">
+    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-error" th:text="${errorMessage}"></div>
+
+    <section class="tm-stadium-hero">
+        <div style="z-index:1;">
+            <div style="font-size:12px; color:#93c5fd; text-transform:uppercase; letter-spacing:0.06em; font-weight:600;"
+                 th:text="${match.leagueName() + ' · ' + #temporals.format(match.matchDate(), 'yyyy-MM-dd HH:mm') + (match.stadium() != null ? ' · ' + match.stadium() : '')}">
+                League
+            </div>
+            <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-top:10px;">
+                <span th:replace="~{fragments/visuals :: clubCrest(${match.homeClubName()}, 'md')}"></span>
+                <a th:href="@{/clubs/{id}(id=${match.homeClubId()})}"
+                   style="font-family:var(--font-display); font-size:30px; font-weight:800; color:#ffffff;"
+                   th:text="${match.homeClubName()}">Home</a>
+                <span class="match-score-box" style="font-size:26px; padding:6px 16px; background:rgba(92,166,255,0.22); border:1px solid #5ca6ff;"
+                      th:text="${match.homeScore() != null ? match.homeScore() + ' - ' + match.awayScore() : 'vs'}">2 - 1</span>
+                <a th:href="@{/clubs/{id}(id=${match.awayClubId()})}"
+                   style="font-family:var(--font-display); font-size:30px; font-weight:800; color:#ffffff;"
+                   th:text="${match.awayClubName()}">Away</a>
+                <span th:replace="~{fragments/visuals :: clubCrest(${match.awayClubName()}, 'md')}"></span>
+            </div>
+        </div>
+        <a th:href="@{/matches}" class="btn btn-secondary" style="z-index:1;">&larr; All Matches</a>
+    </section>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2 class="panel-title">Player Match Ratings &amp; Stats</h2>
+            <span class="panel-meta" th:text="${#lists.size(stats) + ' player(s)'}">0</span>
+        </div>
+        <div class="table-wrap" th:if="${!#lists.isEmpty(stats)}">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Player</th>
+                    <th>Club</th>
+                    <th class="num">Min</th>
+                    <th class="num">Goals</th>
+                    <th class="num">Assists</th>
+                    <th class="num">YC</th>
+                    <th class="num">RC</th>
+                    <th class="num">Rating</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="s : ${stats}">
+                    <td>
+                        <div class="entity-cell">
+                            <span th:replace="~{fragments/visuals :: playerAvatar(${s.playerName()}, ${s.clubName()}, null, 'sm')}"></span>
+                            <a th:href="@{/players/{id}(id=${s.playerId()})}" class="player-name" th:text="${s.playerName()}">Player</a>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="entity-cell" style="gap:6px;">
+                            <span th:replace="~{fragments/visuals :: clubCrest(${s.clubName()}, 'sm')}"></span>
+                            <span th:text="${s.clubName()}">Club</span>
+                        </div>
+                    </td>
+                    <td class="num" th:text="${s.minutesPlayed()}">90</td>
+                    <td class="num" th:text="${s.goals()}">0</td>
+                    <td class="num" th:text="${s.assists()}">0</td>
+                    <td class="num" th:text="${s.yellowCards()}">0</td>
+                    <td class="num" th:text="${s.redCards()}">0</td>
+                    <td class="num"><span class="rating-badge" th:classappend="${' ' + @ui.ratingBadgeClass(s.rating())}" th:text="${s.rating() ?: '—'}">7.5</span></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="empty-state" th:if="${#lists.isEmpty(stats)}">No player stats logged for this match yet.</div>
+    </section>
+</main>
+</body>
+</html>

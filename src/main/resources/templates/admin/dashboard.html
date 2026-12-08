@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Overview — Transfermarkt DB</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css?v=3}">
+</head>
+<body>
+<div th:replace="~{admin/fragments/admin-nav :: navbar(${activeAdminTab})}"></div>
+
+<main class="container">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Admin Control Panel — Overview &amp; Quick Actions</h1>
+            <p class="page-subtitle">Centralized database administration. All mutations execute via <code>LoggedJdbcExecutor</code>.</p>
+        </div>
+        <a th:href="@{/}" class="btn btn-secondary">View Public Site</a>
+    </div>
+
+    <div th:replace="~{admin/fragments/admin-nav :: alerts}"></div>
+
+    <section class="kpi-grid" aria-label="Database KPIs">
+        <div class="kpi-card">
+            <div class="kpi-label">Total Players</div>
+            <div class="kpi-value" th:text="${#numbers.formatInteger(kpis.totalPlayers(), 1, 'COMMA')}">0</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Total Market Value</div>
+            <div class="kpi-value" th:text="${@ui.formatMarketValue(kpis.totalMarketValue())}">€0</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Transfer Volume</div>
+            <div class="kpi-value" th:text="${@ui.formatMarketValue(kpis.totalTransferVolume())}">€0</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Active Clubs</div>
+            <div class="kpi-value" th:text="${#numbers.formatInteger(kpis.activeClubs(), 1, 'COMMA')}">0</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Total Matches</div>
+            <div class="kpi-value" th:text="${#numbers.formatInteger(kpis.totalMatches(), 1, 'COMMA')}">0</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Avg Match Rating</div>
+            <div class="kpi-value" th:text="${#numbers.formatDecimal(kpis.avgMatchRating(), 1, 'COMMA', 2, 'POINT')}">0.00</div>
+        </div>
+    </section>
+
+    <section class="admin-card-grid" aria-label="Admin Modules">
+        <a th:href="@{/admin/players}" class="admin-card">
+            <div>
+                <div class="admin-card-title">Players &amp; Valuations</div>
+                <div class="admin-card-desc">Register players, inline edit value/position/status/club, delete players, and record market valuations.</div>
+            </div>
+        </a>
+        <a th:href="@{/admin/transfers}" class="admin-card">
+            <div>
+                <div class="admin-card-title">Transfers &amp; Contracts</div>
+                <div class="admin-card-desc">Execute atomic 5-step transfers, renew or terminate contracts, and remove transfer/contract rows.</div>
+            </div>
+        </a>
+        <a th:href="@{/admin/clubs}" class="admin-card">
+            <div>
+                <div class="admin-card-title">Clubs &amp; Leagues</div>
+                <div class="admin-card-desc">Create or delete leagues, register clubs, and inline edit club budgets, stadiums, and leagues.</div>
+            </div>
+        </a>
+        <a th:href="@{/admin/matches}" class="admin-card">
+            <div>
+                <div class="admin-card-title">Matches &amp; Stats</div>
+                <div class="admin-card-desc">Schedule fixtures, update match scores, and log or delete individual player match performances.</div>
+            </div>
+        </a>
+        <a th:href="@{/admin/agents}" class="admin-card">
+            <div>
+                <div class="admin-card-title">Agents &amp; Injuries</div>
+                <div class="admin-card-desc">Manage licensed FIFA agents and log or remove player injury records (triggers availability sync).</div>
+            </div>
+        </a>
+        <a th:href="@{/admin/logs}" class="admin-card">
+            <div>
+                <div class="admin-card-title">SQL Audit Log</div>
+                <div class="admin-card-desc">Inspect every SELECT, INSERT, UPDATE, and DELETE statement recorded in <code>sql_query_log</code>.</div>
+            </div>
+        </a>
+    </section>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2 class="panel-title">Recent SQL Activity</h2>
+            <a th:href="@{/admin/logs}" class="btn btn-secondary btn-sm">Open Full Audit Log</a>
+        </div>
+        <div class="table-wrap" th:if="${!#lists.isEmpty(recentLogs)}">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Operation</th>
+                    <th>Query</th>
+                    <th>Timestamp</th>
+                    <th>Status</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="entry : ${recentLogs}">
+                    <td class="mono" th:text="${entry.logId()}">1</td>
+                    <td>
+                        <span class="badge"
+                              th:text="${entry.operationType()}"
+                              th:classappend="${entry.operationType() == 'SELECT' ? ' badge-info' :
+                                              (entry.operationType() == 'INSERT' ? ' badge-success' :
+                                              (entry.operationType() == 'UPDATE' ? ' badge-warning' :
+                                              (entry.operationType() == 'DELETE' ? ' badge-danger' : ' badge-neutral')))}">SELECT</span>
+                    </td>
+                    <td class="mono query-cell" th:text="${entry.executedQuery()}">SELECT</td>
+                    <td class="mono"
+                        th:text="${entry.executionTimestamp() != null ? #temporals.format(entry.executionTimestamp(), 'yyyy-MM-dd HH:mm:ss') : '—'}">—</td>
+                    <td>
+                        <span class="badge"
+                              th:text="${entry.executionStatus()}"
+                              th:classappend="${entry.executionStatus() == 'SUCCESS' ? ' badge-success' : ' badge-danger'}">SUCCESS</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="empty-state" th:if="${#lists.isEmpty(recentLogs)}">No SQL audit logs recorded yet.</div>
+    </section>
+</main>
+</body>
+</html>

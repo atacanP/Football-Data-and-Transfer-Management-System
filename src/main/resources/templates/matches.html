@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Match Center — Transfermarkt DB</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css?v=3}">
+</head>
+<body>
+<div th:replace="~{fragments/nav :: navbar(${activePage})}"></div>
+
+<main class="container">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Match Center &amp; Fixtures</h1>
+            <p class="page-subtitle">Schedule fixtures, update live scorelines, and open match reports to log player ratings.</p>
+        </div>
+    </div>
+
+    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-error" th:text="${errorMessage}"></div>
+
+    <form class="filter-bar" method="get" th:action="@{/matches}">
+        <div class="form-field">
+            <label class="form-label" for="filterLeague">League</label>
+            <select id="filterLeague" name="leagueId" class="select">
+                <option value="">All Leagues</option>
+                <option th:each="l : ${leagues}" th:value="${l.leagueId()}" th:text="${l.name()}" th:selected="${l.leagueId() == selectedLeagueId}"></option>
+            </select>
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="filterClub">Club</label>
+            <select id="filterClub" name="clubId" class="select">
+                <option value="">All Clubs</option>
+                <option th:each="c : ${clubs}" th:value="${c.clubId()}" th:text="${c.name()}" th:selected="${c.clubId() == selectedClubId}"></option>
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Filter</button>
+        <a th:href="@{/matches}" class="btn btn-secondary">Reset</a>
+    </form>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2 class="panel-title">Fixtures &amp; Results</h2>
+            <span class="panel-meta" th:text="${#lists.size(matches) + ' match(es)'}">0</span>
+        </div>
+        <div class="table-wrap" th:if="${!#lists.isEmpty(matches)}">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>League</th>
+                    <th>Match Scoreboard</th>
+                    <th>Stadium</th>
+                    <th>Report</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="m : ${matches}">
+                    <td class="mono" th:text="${#temporals.format(m.matchDate(), 'yyyy-MM-dd HH:mm')}">2026-10-01 20:00</td>
+                    <td th:text="${m.leagueName()}">League</td>
+                    <td>
+                        <div class="match-scoreboard">
+                            <span class="match-team-home">
+                                <span th:text="${m.homeClubName()}">Home</span>
+                                <span th:replace="~{fragments/visuals :: clubCrest(${m.homeClubName()}, 'sm')}"></span>
+                            </span>
+                            <a th:href="@{/matches/{id}(id=${m.matchId()})}" style="text-decoration:none;">
+                                <span class="match-score-box"
+                                      th:if="${m.homeScore() != null and m.awayScore() != null}"
+                                      th:text="${m.homeScore() + ' - ' + m.awayScore()}">2 - 1</span>
+                                <span class="match-score-box upcoming"
+                                      th:if="${m.homeScore() == null or m.awayScore() == null}">vs</span>
+                            </a>
+                            <span class="match-team-away">
+                                <span th:replace="~{fragments/visuals :: clubCrest(${m.awayClubName()}, 'sm')}"></span>
+                                <span th:text="${m.awayClubName()}">Away</span>
+                            </span>
+                        </div>
+                    </td>
+                    <td th:text="${m.stadium() ?: '—'}">Stadium</td>
+                    <td>
+                        <a th:href="@{/matches/{id}(id=${m.matchId()})}" class="btn btn-secondary btn-sm">Match Report</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="empty-state" th:if="${#lists.isEmpty(matches)}">No matches found.</div>
+        <div th:replace="~{fragments/pagination :: pager(${matchPage})}"></div>
+    </section>
+</main>
+</body>
+</html>

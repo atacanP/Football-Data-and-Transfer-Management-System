@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Player Comparison — Transfermarkt DB</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css?v=3}">
+</head>
+<body>
+<div th:replace="~{fragments/nav :: navbar(${activePage})}"></div>
+
+<main class="container">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Player vs. Player Comparison</h1>
+            <p class="page-subtitle">Side-by-side scouting comparison across market value, contracts, and per-90 performance.</p>
+        </div>
+    </div>
+
+    <form class="filter-bar" method="get" th:action="@{/compare}" style="grid-template-columns: 1fr 1fr auto;">
+        <div class="form-field">
+            <label class="form-label" for="player1Id">Player 1</label>
+            <select id="player1Id" name="player1Id" class="select">
+                <option th:each="p : ${allPlayers}" th:value="${p.playerId()}"
+                        th:text="${p.fullName() + ' (' + p.clubName() + ')'}"
+                        th:selected="${p.playerId() == player1Id}"></option>
+            </select>
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="player2Id">Player 2</label>
+            <select id="player2Id" name="player2Id" class="select">
+                <option th:each="p : ${allPlayers}" th:value="${p.playerId()}"
+                        th:text="${p.fullName() + ' (' + p.clubName() + ')'}"
+                        th:selected="${p.playerId() == player2Id}"></option>
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Compare</button>
+    </form>
+
+    <section class="vs-hero" th:if="${p1 != null and p2 != null}">
+        <div class="vs-player">
+            <span th:replace="~{fragments/visuals :: playerAvatar(${p1.overview().fullName()}, ${p1.overview().clubName()}, ${p1.overview().availabilityStatus()}, 'lg')}"></span>
+            <div>
+                <a th:href="@{/players/{id}(id=${p1.overview().playerId()})}"
+                   style="font-family:var(--font-display); font-size:26px; font-weight:800; color:#fff;"
+                   th:text="${p1.overview().fullName()}">Player 1</a>
+                <div class="tm-hero-meta" style="margin-top:4px;">
+                    <span th:replace="~{fragments/visuals :: clubCrest(${p1.overview().clubName()}, 'sm')}"></span>
+                    <span th:text="${p1.overview().clubName()}">Club 1</span>
+                    <span th:replace="~{fragments/visuals :: countryFlag(${p1.overview().nationality()})}"></span>
+                    <span class="pos-pill" th:classappend="${' ' + @ui.positionBadgeClass(p1.overview().primaryPosition())}"
+                          th:text="${@ui.positionShort(p1.overview().primaryPosition())}">CF</span>
+                </div>
+                <div style="margin-top:8px;">
+                    <span class="value-pill" style="background:rgba(255,255,255,0.16); border:1px solid rgba(92,166,255,0.5);"
+                          th:text="${@ui.formatMarketValue(p1.overview().currentMarketValue())}">€0</span>
+                </div>
+            </div>
+        </div>
+        <div class="vs-badge">VS</div>
+        <div class="vs-player right">
+            <span th:replace="~{fragments/visuals :: playerAvatar(${p2.overview().fullName()}, ${p2.overview().clubName()}, ${p2.overview().availabilityStatus()}, 'lg')}"></span>
+            <div>
+                <a th:href="@{/players/{id}(id=${p2.overview().playerId()})}"
+                   style="font-family:var(--font-display); font-size:26px; font-weight:800; color:#fff;"
+                   th:text="${p2.overview().fullName()}">Player 2</a>
+                <div class="tm-hero-meta" style="margin-top:4px; justify-content:flex-end;">
+                    <span class="pos-pill" th:classappend="${' ' + @ui.positionBadgeClass(p2.overview().primaryPosition())}"
+                          th:text="${@ui.positionShort(p2.overview().primaryPosition())}">CF</span>
+                    <span th:replace="~{fragments/visuals :: countryFlag(${p2.overview().nationality()})}"></span>
+                    <span th:text="${p2.overview().clubName()}">Club 2</span>
+                    <span th:replace="~{fragments/visuals :: clubCrest(${p2.overview().clubName()}, 'sm')}"></span>
+                </div>
+                <div style="margin-top:8px;">
+                    <span class="value-pill" style="background:rgba(255,255,255,0.16); border:1px solid rgba(92,166,255,0.5);"
+                          th:text="${@ui.formatMarketValue(p2.overview().currentMarketValue())}">€0</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel" th:if="${p1 != null and p2 != null}">
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th style="width:24%;">Attribute</th>
+                    <th style="width:38%;">
+                        <a th:href="@{/players/{id}(id=${p1.overview().playerId()})}" th:text="${p1.overview().fullName()}">Player 1</a>
+                    </th>
+                    <th style="width:38%;">
+                        <a th:href="@{/players/{id}(id=${p2.overview().playerId()})}" th:text="${p2.overview().fullName()}">Player 2</a>
+                    </th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr>
+                    <td><strong>Club &amp; League</strong></td>
+                    <td th:text="${p1.overview().clubName() + ' (' + p1.overview().leagueName() + ')'}">Club 1</td>
+                    <td th:text="${p2.overview().clubName() + ' (' + p2.overview().leagueName() + ')'}">Club 2</td>
+                </tr>
+                <tr>
+                    <td><strong>Position / Preferred Foot</strong></td>
+                    <td th:text="${p1.overview().primaryPosition() + ' · ' + (p1.overview().preferredFoot() ?: '—')}">Pos 1</td>
+                    <td th:text="${p2.overview().primaryPosition() + ' · ' + (p2.overview().preferredFoot() ?: '—')}">Pos 2</td>
+                </tr>
+                <tr>
+                    <td><strong>Age / Nationality</strong></td>
+                    <td th:text="${p1.overview().age() + ' yrs · ' + p1.overview().nationality()}">Age 1</td>
+                    <td th:text="${p2.overview().age() + ' yrs · ' + p2.overview().nationality()}">Age 2</td>
+                </tr>
+                <tr>
+                    <td><strong>Current Market Value</strong></td>
+                    <td><span class="value-pill" th:text="${'€' + #numbers.formatDecimal(p1.overview().currentMarketValue(), 1, 'COMMA', 0, 'POINT')}">€0</span></td>
+                    <td><span class="value-pill" th:text="${'€' + #numbers.formatDecimal(p2.overview().currentMarketValue(), 1, 'COMMA', 0, 'POINT')}">€0</span></td>
+                </tr>
+                <tr>
+                    <td><strong>Weekly Salary / Buyout</strong></td>
+                    <td th:text="${(p1.overview().weeklySalary() != null ? '€' + #numbers.formatDecimal(p1.overview().weeklySalary(), 1, 'COMMA', 0, 'POINT') : '—') + ' / ' + (p1.overview().buyoutClause() != null ? '€' + #numbers.formatDecimal(p1.overview().buyoutClause(), 1, 'COMMA', 0, 'POINT') : '—')}">Salary 1</td>
+                    <td th:text="${(p2.overview().weeklySalary() != null ? '€' + #numbers.formatDecimal(p2.overview().weeklySalary(), 1, 'COMMA', 0, 'POINT') : '—') + ' / ' + (p2.overview().buyoutClause() != null ? '€' + #numbers.formatDecimal(p2.overview().buyoutClause(), 1, 'COMMA', 0, 'POINT') : '—')}">Salary 2</td>
+                </tr>
+                <tr>
+                    <td><strong>Contract Expiry</strong></td>
+                    <td class="mono" th:text="${p1.overview().contractEndDate() != null ? #temporals.format(p1.overview().contractEndDate(), 'yyyy-MM-dd') : '—'}">2029-06-30</td>
+                    <td class="mono" th:text="${p2.overview().contractEndDate() != null ? #temporals.format(p2.overview().contractEndDate(), 'yyyy-MM-dd') : '—'}">2029-06-30</td>
+                </tr>
+                <tr>
+                    <td><strong>Career Transfer Fees Total</strong></td>
+                    <td th:text="${'€' + #numbers.formatDecimal(p1.careerTransferFees(), 1, 'COMMA', 0, 'POINT')}">€0</td>
+                    <td th:text="${'€' + #numbers.formatDecimal(p2.careerTransferFees(), 1, 'COMMA', 0, 'POINT')}">€0</td>
+                </tr>
+                <tr>
+                    <td><strong>Appearances / Minutes</strong></td>
+                    <td th:text="${p1.overview().appearances() + ' apps · ' + p1.totalMinutes() + ' mins'}">0</td>
+                    <td th:text="${p2.overview().appearances() + ' apps · ' + p2.totalMinutes() + ' mins'}">0</td>
+                </tr>
+                <tr>
+                    <td><strong>Goals / Assists</strong></td>
+                    <td><strong th:text="${p1.overview().totalGoals() + ' G / ' + p1.overview().totalAssists() + ' A'}">0</strong></td>
+                    <td><strong th:text="${p2.overview().totalGoals() + ' G / ' + p2.overview().totalAssists() + ' A'}">0</strong></td>
+                </tr>
+                <tr>
+                    <td><strong>G+A per 90 mins</strong></td>
+                    <td><span class="badge badge-info" th:text="${p1.gaPer90()}">0.00</span></td>
+                    <td><span class="badge badge-info" th:text="${p2.gaPer90()}">0.00</span></td>
+                </tr>
+                <tr>
+                    <td><strong>Average Match Rating</strong></td>
+                    <td><strong th:text="${p1.overview().avgRating()}">0.00</strong></td>
+                    <td><strong th:text="${p2.overview().avgRating()}">0.00</strong></td>
+                </tr>
+                <tr>
+                    <td><strong>Cards (YC / RC) &amp; Injuries</strong></td>
+                    <td th:text="${p1.totalYellowCards() + ' YC / ' + p1.totalRedCards() + ' RC · ' + p1.injuryCount() + ' injury(s)'}">0</td>
+                    <td th:text="${p2.totalYellowCards() + ' YC / ' + p2.totalRedCards() + ' RC · ' + p2.injuryCount() + ' injury(s)'}">0</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>
